@@ -58,7 +58,13 @@ const introV2=`<style id="intro-illustration-v2">
 .intro-line{height:9px;flex:1;background:#ecf0f3;border-radius:8px}.intro-line.small{flex:none;width:34px}
 @media(max-width:780px){.intro-mock{transform:translateY(20px)}}
 </style>`;
-const footerStyles=`<style id="reference-footer-layout">
+const footerStyles=`<style id="ipo-sticky-navigation">
+.service-page .service-tabs{position:sticky!important;top:0!important;z-index:30!important;background:#fff!important;box-shadow:0 2px 4px #0000000c;padding-top:20px!important;padding-bottom:18px!important}
+.service-page:has(.ipo-trade-area) .service-tabs{margin-bottom:0!important}
+.service-page:has(.reference-ipo-faq):not(:has(.ipo-trade-area)) .service-tabs{margin-bottom:0!important}
+.service-page:has(.ipo-trade-area) .reference-ipo-faq{scroll-margin-top:90px}
+@media(max-width:780px){.service-page .service-tabs{top:0!important;padding-top:14px!important;padding-bottom:14px!important}}
+</style><style id="reference-footer-layout">
 .reference-footer{background:#f8f9fa!important;border-top:1px solid #e8ebee!important;padding:50px 0 58px!important;color:#9aa1a8!important}
 .reference-footer-inner{max-width:1260px;margin:auto;display:grid;grid-template-columns:158px minmax(0,1fr);gap:25px}
 .footer-brand{width:120px;height:32px;display:block;background:none}
