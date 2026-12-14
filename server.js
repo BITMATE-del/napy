@@ -3,16 +3,16 @@ const http=require('node:http');const fs=require('node:fs');const path=require('
 const home=fs.readFileSync(path.join(__dirname,'public','index.html'),'utf8');
 const styles=[...home.matchAll(/<style[^>]*>[\s\S]*?<\/style>/g)].map(x=>x[0]).join('');
 const stocks=[
-['비바리퍼블리카','DEMO-A','핀테크','전문','미제공','미제공'],
-['에이치디현대삼호','DEMO-B','산업','전문','미제공','미제공'],
-['씨제이올리브영','DEMO-C','이커머스','전문','미제공','미제공'],
-['두나무','DEMO-D','핀테크','일반','5조 5,802억','110건'],
-['에이치디현대오일뱅크','DEMO-E','에너지','전문','미제공','미제공'],
-['무신사','DEMO-F','이커머스','일반','4조 4,040억','64건'],
-['한국증권금융','DEMO-G','핀테크','전문','미제공','미제공'],
-['카카오모빌리티','DEMO-H','여행/숙박','전문','미제공','미제공'],
-['당근마켓','DEMO-I','이커머스','전문','미제공','미제공'],
-['현대카드','DEMO-J','핀테크','전문','미제공','미제공']
+['두나무','DEMO-D','핀테크','일반','미제공','미제공'],
+['컬리','DEMO-B','식품/딜리버리','일반','미제공','미제공'],
+['빗썸','DEMO-C','핀테크','일반','미제공','미제공'],
+['무신사','DEMO-F','이커머스','일반','미제공','미제공'],
+['에스엠랩','DEMO-E','2차전지','일반','미제공','미제공'],
+['야놀자','DEMO-A','여행/숙박','일반','미제공','미제공'],
+['오리온이엔씨','DEMO-G','산업','일반','미제공','미제공'],
+['아이월드제약','DEMO-H','제약/바이오','일반','미제공','미제공'],
+['넷마블에프앤씨','DEMO-I','게임','일반','미제공','미제공'],
+['셀메드','DEMO-J','제약/바이오','일반','미제공','미제공']
 ];
 const nav=[['/','홈'],['/stock/rank','종목 순위'],['/service/ipo','공모주 IPO 캘린더'],['/news','주요 뉴스'],['/reports','전문가 리포트'],['/themes','테마별 종목'],['/discussion','토론']];
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -58,7 +58,7 @@ function search(q){let found=stocks.filter(s=>s[0].toLowerCase().includes(q.toLo
 function themes(){let groups=[...new Set(stocks.map(s=>s[2]))];return page('테마별 종목',note+'<div class="sub-card-grid">'+groups.map(t=>card('#'+t,stocks.filter(s=>s[2]===t).map(s=>s[0]).join(' · '),'/themes/'+urlCode(t))).join('')+'</div>','/themes')}
 function themePage(name){let found=stocks.filter(s=>s[2]===name);if(!found.length)return null;return page('#'+name,note+'<p class="sub-desc">테마별 종목 정보</p>'+stockRows(found),'/themes')}
 function listPage(title,description,items,route){return page(title,note+'<p class="sub-desc">'+description+'</p><div class="sub-card-grid">'+items.map(([t,d])=>card(t,d,route)).join('')+'</div>',route)}
-function homePage(){let result=home.replace(/href="#ranking"/g,'href="/stock/rank"').replace(/href="#ipo-calendar"/g,'href="/service/ipo"').replace(/href="#ipo"/g,'href="/service/ipo"').replace(/href="#news"/g,'href="/news"').replace(/href="#reports"/g,'href="/reports"').replace(/href="#themes"/g,'href="/themes"').replace(/href="#discussion"/g,'href="/discussion"').replace(/href="#hot"/g,'href="/discussion"').replace(/href="#tips"/g,'href="/service/intro"');result=result.replace('id="all-stock"','id="all-stock" onclick="location.href=\'/stock/rank\'"');result=result.replace("$('#all-stock').onclick=()=>{sort='cap';renderRank();$('#ranking').scrollIntoView({behavior:'smooth'})};","$('#all-stock').onclick=()=>location.assign('/stock/rank');");result=result.replace(/function openDetail\(d\)\{[\s\S]*?\}\s*\$\('#close-detail'\)/,"function openDetail(d){location.assign('/stock/'+encodeURIComponent(d.code))}\n$('#close-detail')");result=result.replace(/<header class="header">[\s\S]*?<\/header>/,header('/'));result=result.replace('</head>',extra+designV2+'</head>');return result}
+function homePage(){let result=home.replace(/href="#ranking"/g,'href="/stock/rank"').replace(/href="#ipo-calendar"/g,'href="/service/ipo"').replace(/href="#ipo"/g,'href="/service/ipo"').replace(/href="#news"/g,'href="/news"').replace(/href="#reports"/g,'href="/reports"').replace(/href="#themes"/g,'href="/themes"').replace(/href="#discussion"/g,'href="/discussion"').replace(/href="#hot"/g,'href="/discussion"').replace(/href="#tips"/g,'href="/introduction"');result=result.replace('id="all-stock"','id="all-stock" onclick="location.href=\'/stock/rank\'"');result=result.replace("$('#all-stock').onclick=()=>{sort='cap';renderRank();$('#ranking').scrollIntoView({behavior:'smooth'})};","$('#all-stock').onclick=()=>location.assign('/stock/rank');");result=result.replace(/function openDetail\(d\)\{[\s\S]*?\}\s*\$\('#close-detail'\)/,"function openDetail(d){location.assign('/stock/'+encodeURIComponent(d.code))}\n$('#close-detail')");result=result.replace(/<header class="header">[\s\S]*?<\/header>/,header('/'));result=result.replace('</head>',extra+designV2+'</head>');return result}
 function respond(req,res){let u;try{u=new URL(req.url,'http://localhost')}catch{return send(res,400,'Bad request')};if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,'Method Not Allowed');if(u.pathname==='/health')return send(res,200,'ok','text/plain');let p=u.pathname.replace(/\/$/,'')||'/';let html=null;
 if(p==='/')html=homePage();
 else if(p==='/stock/rank')html=rank(u.searchParams);
