@@ -2,23 +2,65 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const mk=(tag,attrs,body)=>'<'+tag+' '+attrs+'>'+body+'</'+tag+'>';
 const monthDays=(y,m)=>new Date(y,m,0).getDate(), firstDay=(y,m)=>new Date(y,m-1,1).getDay();
 function calendar(u){
-const now=new Date('2026-12-14T12:00:00+09:00');
-const selectedTab=u.searchParams.get('selectedTab')||'CALENDAR';
-const year=Math.min(2030,Math.max(2024,Number(u.searchParams.get('year'))||now.getFullYear()));
-const month=Math.min(12,Math.max(1,Number(u.searchParams.get('month'))||now.getMonth()+1));
-const monthMove=offset=>{let date=new Date(year,month-1+offset,1);return '/service/ipo?year='+date.getFullYear()+'&month='+(date.getMonth()+1)};
-const dayHeaders=['일','월','화','수','목','금','토'].map(s=>'<b>'+s+'</b>').join('');
-let days='<div class="calendar-week">'+dayHeaders+'</div><div class="calendar-cells">';
-for(let i=0;i<firstDay(year,month);i++)days+='<span class="cal-blank"></span>';
-for(let day=1;day<=monthDays(year,month);day++)days+='<a class="cal-day" href="#schedule"><b>'+day+'</b></a>';
-days+='</div>';
-const phases=['주관사선정','기술평가통과','심사청구','심사승인','신고서제출','수요예측','공모청약','상장'];
-const steps='<div class="ipo-process-strip">'+phases.map((x,i)=>'<span><b>'+(i+1)+'</b>'+x+'</span>').join('')+'</div>';
-const disclosure='<div class="ipo-disclosure"><strong>유의사항</strong><p>일정과 청약 정보는 공식 자료 연동 전입니다. 현재 표시되는 것은 화면 구성 확인용이며 투자 권유가 아닙니다.</p></div>';
-const dates='<div class="calendar-header"><a aria-label="이전 달" href="'+monthMove(-1)+'">‹</a><strong>'+year+'년 '+month+'월</strong><a aria-label="다음 달" href="'+monthMove(1)+'">›</a><a href="/service/ipo">이번 달</a></div>'+days;
-const listing='<div class="ipo-directory"><div class="section-head"><h2>다가오는 청약 종목</h2><p>청약진행중 · 청약예정</p></div><div class="ipo-filter"><a class="'+(selectedTab==='CALENDAR'?'selected':'')+'" href="/service/ipo#schedule">전체</a><a class="'+(selectedTab==='OFFER_SUBSCRIPTION'?'selected':'')+'" href="/service/ipo?selectedTab=OFFER_SUBSCRIPTION#schedule">청약진행중</a><a class="'+(selectedTab==='TO_BE_LISTED'?'selected':'')+'" href="/service/ipo?selectedTab=TO_BE_LISTED#schedule">청약예정</a></div><div class="ipo-empty">공식 청약 일정 데이터를 연결하면 종목명·공모가·경쟁률·청약 기간이 표시됩니다.</div></div>';
-const before='<section class="ipo-below" id="before"><div class="section-head"><h2>청약 전에도 비상장 주식으로 미리 거래할 수 있어요!</h2></div><div class="ipo-info-grid"><div class="ipo-info-block"><h3>지금 거래 많은 IPO 종목 TOP5</h3><p>거래 지원 종목 데이터 연동 전</p><a href="/stock/rank">종목 순위 보기 ›</a></div><div class="ipo-info-block"><h3>비상장 주식일 때 미리 샀다면?</h3><p>비교 가격과 수익률을 공식 데이터로 확인할 수 있을 때 표시합니다.</p></div></div><div class="section-head"><h2>이제 막 상장준비를 시작한, 눈여겨 볼 종목</h2></div><div class="ipo-empty">심사청구 등 상장 준비 정보를 연결할 예정입니다.</div></section>';
-return {title:'공모주 IPO 캘린더',body:steps+disclosure+dates+'<div id="schedule">'+listing+'</div>'+before};
+  const n=Number, now=new Date('2026-12-14T12:00:00+09:00');
+  const year=Math.min(2030,Math.max(2024,n(u.searchParams.get('year'))||now.getFullYear()));
+  const month=Math.min(12,Math.max(1,n(u.searchParams.get('month'))||now.getMonth()+1));
+  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  const shift=delta=>{const d=new Date(year,month-1+delta,1);return '/service/ipo?year='+d.getFullYear()+'&month='+(d.getMonth()+1)};
+  const phases=[
+    ['underwriter','주관사선정','#fff4b2'],['tech','기술평가통과','#f4d6fa'],['review','심사청구','#ffecdc'],
+    ['approved','심사승인','#d2f8eb'],['filed','신고서제출','#f8d3eb'],
+    ['forecast','수요예측','#dcd9fd'],['offer','공모청약','#ffd9d2'],['listing','상장','#d4eafa'],
+    ['refund','환불','#e6e7e8'],['allocation','배정','#dbf8d0']
+  ];
+  // Demonstration entries: these intentionally do not claim to be current issuer schedules.
+  const samples=[
+    {id:'demo01',name:'예시기업 A',type:'forecast',start:'2026-12-01',end:'2026-12-04',price:'미확정',ratio:'미제공',group:'예정'},
+    {id:'demo02',name:'예시기업 B',type:'forecast',start:'2026-12-01',end:'2026-12-08',price:'미확정',ratio:'미제공',group:'예정'},
+    {id:'demo03',name:'예시기업 C',type:'listing',start:'2026-12-01',end:'2026-12-01',price:'미확정',ratio:'미제공',group:'예정'},
+    {id:'demo04',name:'예시기업 D',type:'offer',start:'2026-12-02',end:'2026-12-03',price:'미확정',ratio:'미제공',group:'진행'},
+    {id:'demo05',name:'예시기업 E',type:'forecast',start:'2026-12-03',end:'2026-12-07',price:'미확정',ratio:'미제공',group:'예정'},
+    {id:'demo06',name:'예시기업 F',type:'forecast',start:'2026-12-07',end:'2026-12-08',price:'미확정',ratio:'미제공',group:'예정'},
+    {id:'demo07',name:'예시기업 G',type:'offer',start:'2026-12-09',end:'2026-12-10',price:'미확정',ratio:'미제공',group:'진행'},
+    {id:'demo08',name:'예시기업 H',type:'listing',start:'2026-12-10',end:'2026-12-10',price:'미확정',ratio:'미제공',group:'예정'},
+    {id:'demo09',name:'예시기업 I',type:'refund',start:'2026-12-11',end:'2026-12-11',price:'미확정',ratio:'미제공',group:'예정'},
+    {id:'demo10',name:'예시기업 J',type:'forecast',start:'2026-12-14',end:'2026-12-16',price:'미확정',ratio:'미제공',group:'예정'},
+    {id:'demo11',name:'예시기업 K',type:'offer',start:'2026-12-15',end:'2026-12-16',price:'미확정',ratio:'미제공',group:'진행'},
+    {id:'demo12',name:'예시기업 L',type:'allocation',start:'2026-12-17',end:'2026-12-17',price:'미확정',ratio:'미제공',group:'예정'}
+  ];
+  const day=new Date(year,month-1,1);
+  const firstMon=new Date(day);firstMon.setDate(1-((day.getDay()+6)%7));
+  const last=new Date(year,month,0);
+  const weekRows=[];
+  const dateVal=d=>iso(d);
+  for(let w=new Date(firstMon);w<=last;w.setDate(w.getDate()+7)){
+    const monday=new Date(w), friday=new Date(w);friday.setDate(friday.getDate()+4);
+    const cells=Array.from({length:5},(_,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return '<div class="ipo-day '+(d.getMonth()+1===month?'':'outside')+'"><time datetime="'+dateVal(d)+'">'+d.getDate()+'</time></div>'}).join('');
+    const bars=[];
+    for(const item of samples){
+      if(item.end<dateVal(monday)||item.start>dateVal(friday))continue;
+      const slots=[];
+      for(let i=0;i<5;i++){const d=new Date(monday);d.setDate(d.getDate()+i);if(dateVal(d)>=item.start&&dateVal(d)<=item.end)slots.push(i+1)}
+      if(slots.length)bars.push({item,first:slots[0],last:slots[slots.length-1]});
+    }
+    let tracks=[0,0,0,0,0],positioned=[];
+    for(const bar of bars){
+      let track=0;while(track<14&&tracks.slice(bar.first-1,bar.last).some(v=>v>track))track++;
+      for(let i=bar.first-1;i<bar.last;i++)tracks[i]=track+1;
+      positioned.push({bar,track});
+    }
+    const events=positioned.map(({bar,track})=>'<button type="button" class="ipo-event" style="--event-bg:'+phases.find(p=>p[0]===bar.item.type)[2]+';grid-column:'+bar.first+' / '+(bar.last+1)+';grid-row:'+(track+1)+'" data-event-id="'+bar.item.id+'" data-event-type="'+bar.item.type+'"><span class="mini-dot">▦</span>'+esc(bar.item.name)+'</button>').join('');
+    weekRows.push('<div class="ipo-week-row"><div class="ipo-week-days">'+cells+'</div><div class="ipo-week-events" style="--tracks:'+Math.max(7,Math.max(0,...positioned.map(p=>p.track))+1)+'">'+events+'</div></div>');
+  }
+  const monthLabel=year+'년 '+month+'월';
+  const pills=phases.map(([id,label,color])=>'<button type="button" class="phase-pill" data-filter-type="'+id+'" aria-pressed="true"><i style="background:'+color+'"></i>'+label+'</button>').join('');
+  const sidebarEntries=samples.filter(x=>x.group==='진행').slice(0,3);
+  const sidebarCards=sidebarEntries.map((e,i)=>'<div class="ipo-side-entry"><div class="side-date"><b>진행중</b> <span>일정 예시</span></div><button type="button" class="ipo-side-card" data-event-id="'+e.id+'"><span class="company-placeholder">▦</span><span class="company-info"><strong>'+e.name+'</strong><small>공모가 '+e.price+'</small><small>기관경쟁률 '+e.ratio+'</small></span><span class="chevron">›</span></button></div>').join('');
+  const head='<div class="ipo-workarea"><div class="ipo-calendar-left"><div class="ipo-month-bar"><h2>'+monthLabel+' <span title="IPO 일정 예시입니다">ⓘ</span></h2><div class="ipo-month-nav"><a href="'+shift(-1)+'" aria-label="이전 달">‹</a><a class="today-link" href="/service/ipo">오늘</a><a href="'+shift(1)+'" aria-label="다음 달">›</a></div></div><div class="ipo-legend">'+pills+'</div><div class="ipo-weekdays">'+['월','화','수','목','금'].map(x=>'<div>'+x+'</div>').join('')+'</div><div class="ipo-calendar-weeks">'+weekRows.join('')+'</div></div><aside class="ipo-current-side"><h2>다가오는 청약 종목</h2><div class="ipo-side-tabs"><button type="button" class="selected" data-side-tab="진행">청약진행중 <b>'+samples.filter(x=>x.group==='진행').length+'</b></button><button type="button" data-side-tab="예정">청약예정 <b>'+samples.filter(x=>x.group==='예정').length+'</b></button></div><div id="ipo-side-cards">'+sidebarCards+'</div><p class="side-disclosure">표시된 일정과 기업은 캘린더 기능을 확인하기 위한 예시입니다.</p></aside></div>';
+  const detail='<div class="ipo-popover" id="ipo-event-detail" hidden role="dialog" aria-label="일정 상세"><div class="ipo-popover-top"><strong id="ipo-event-name"></strong><button type="button" id="ipo-event-close" aria-label="닫기">×</button></div><p id="ipo-event-phase"></p><p id="ipo-event-period"></p><p>공모가 및 경쟁률은 공식 데이터 연동 전입니다.</p></div>';
+  const notices='<p class="ipo-demo-note">디자인·기능 검토를 위한 예시 일정입니다. 실시간 공모주 정보가 아닙니다.</p>';
+  const script='<script>(function(){const entries='+JSON.stringify(samples)+';const labels='+JSON.stringify(Object.fromEntries(phases.map(x=>[x[0],x[1]])))+';const enabled=new Set(Object.keys(labels));let sideTab="진행";const side=document.getElementById("ipo-side-cards"),modal=document.getElementById("ipo-event-detail");function showEvent(id){const e=entries.find(x=>x.id===id);if(!e)return;document.getElementById("ipo-event-name").textContent=e.name;document.getElementById("ipo-event-phase").textContent="단계: "+labels[e.type];document.getElementById("ipo-event-period").textContent="일정: "+e.start+" ~ "+e.end;modal.hidden=false;modal.scrollIntoView({block:"nearest",behavior:"smooth"})}function refresh(){document.querySelectorAll(".ipo-event").forEach(el=>{el.hidden=!enabled.has(el.dataset.eventType)});document.querySelectorAll("[data-filter-type]").forEach(el=>{let on=enabled.has(el.dataset.filterType);el.classList.toggle("selected",on);el.setAttribute("aria-pressed",String(on))})}function renderSide(){side.replaceChildren();const matching=entries.filter(x=>x.group===sideTab).slice(0,6);matching.forEach(e=>{const box=document.createElement("div");box.className="ipo-side-entry";const date=document.createElement("div");date.className="side-date";date.textContent=(sideTab==="진행"?"진행중 ":"청약예정 ")+e.start.slice(5)+" 일정 예시";const b=document.createElement("button");b.type="button";b.className="ipo-side-card";b.dataset.eventId=e.id;const icon=document.createElement("span");icon.className="company-placeholder";icon.textContent="▦";const info=document.createElement("span");info.className="company-info";const name=document.createElement("strong");name.textContent=e.name;const price=document.createElement("small");price.textContent="공모가 미확정";const ratio=document.createElement("small");ratio.textContent="기관경쟁률 미제공";info.append(name,price,ratio);const arrow=document.createElement("span");arrow.className="chevron";arrow.textContent="›";b.append(icon,info,arrow);box.append(date,b);side.append(box)})}document.addEventListener("click",e=>{const filter=e.target.closest("[data-filter-type]");if(filter){const type=filter.dataset.filterType;enabled.has(type)?enabled.delete(type):enabled.add(type);refresh();return}const tab=e.target.closest("[data-side-tab]");if(tab){sideTab=tab.dataset.sideTab;document.querySelectorAll("[data-side-tab]").forEach(x=>x.classList.toggle("selected",x===tab));renderSide();return}const bar=e.target.closest("[data-event-id]");if(bar){showEvent(bar.dataset.eventId);return}if(e.target.id==="ipo-event-close"){modal.hidden=true}});refresh()})();</script>';
+  return {title:'공모주 IPO 캘린더',body:head+notices+detail+script};
 }
 function stock(s,u) {
 const code=s[1],name=esc(s[0]),tab=u.searchParams.get('tab')||'price';
@@ -61,4 +103,44 @@ const ipoAuditStyles=`<style id="ipo-structure-audit">
 .ipo-below{margin:65px 0 50px}.ipo-below h2{font-size:23px}.ipo-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.ipo-info-block{padding:26px;border-radius:9px;background:#f8f9fa;min-height:180px}.ipo-info-block h3{font-size:17px;margin:0 0 12px}.ipo-info-block p{color:#929aa2;font-size:13px}.ipo-info-block a{font-size:13px;color:#5a6671}
 @media(max-width:780px){.ipo-info-grid{grid-template-columns:1fr}.ipo-disclosure{padding:16px}.ipo-below{margin-top:35px}}
 </style>`;
-module.exports={calendar,stock,faq,reports,reportDetail,news,discussion,styles:styles+ipoAuditStyles};
+const ipoCalendarFidelity=`<style id="ipo-calendar-fidelity">
+.service-page{max-width:1201px!important;width:calc(100% - 48px);margin:auto;padding:78px 0 70px!important}
+.service-page .service-tabs{margin:0 0 50px!important}
+.ipo-workarea{display:grid;grid-template-columns:minmax(0,828px) minmax(0,312px);gap:59px;align-items:start}
+.ipo-month-bar{display:flex;align-items:center;justify-content:space-between;margin:0 0 22px}
+.ipo-month-bar h2{font-size:23px;font-weight:750;margin:0;letter-spacing:-.8px}
+.ipo-month-bar h2 span{color:#a9aeb3;font-size:17px;font-weight:400;vertical-align:2px}
+.ipo-month-nav{display:flex;gap:4px;align-items:center}.ipo-month-nav a{width:24px;height:25px;border:1px solid #5b6064;background:white;border-radius:1px;text-align:center;color:#111820;line-height:21px;text-decoration:none;font-size:21px}
+.ipo-month-nav a.today-link{width:34px;font-size:11px;line-height:23px;border-color:#82898e}
+.ipo-legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:21px;max-width:775px}
+.phase-pill{border:1px solid #dfe2e5;background:white;padding:6px 12px;display:inline-flex;align-items:center;gap:6px;border-radius:18px;font-size:12px;color:#636b73;white-space:nowrap}
+.phase-pill i{display:inline-block;height:12px;width:12px;border-radius:50%}.phase-pill:not(.selected){opacity:.38}.phase-pill.selected[data-filter-type="forecast"]{background:#dcd9fd}.phase-pill.selected[data-filter-type="offer"]{background:#ffd9d2}.phase-pill.selected[data-filter-type="listing"]{background:#d4eafa}
+.ipo-weekdays{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid #dfe2e4;border-radius:7px 7px 0 0;overflow:hidden}
+.ipo-weekdays div{text-align:center;height:42px;line-height:42px;border-right:1px solid #dfe2e4;font-size:12px;font-weight:650}
+.ipo-weekdays div:last-child{border-right:0}
+.ipo-calendar-weeks{border-left:1px solid #dfe2e4;border-right:1px solid #dfe2e4;border-bottom:1px solid #dfe2e4;border-radius:0 0 7px 7px;overflow:hidden}
+.ipo-week-row{position:relative;min-height:296px;border-bottom:1px solid #dfe2e4}
+.ipo-week-row:last-child{border-bottom:0}
+.ipo-week-days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:absolute;inset:0}
+.ipo-day{border-right:1px solid #dfe2e4;position:relative;min-height:296px}
+.ipo-day:last-child{border-right:0}.ipo-day.outside time{color:#b9bdc2}
+.ipo-day time{position:absolute;right:12px;top:12px;font-size:11px;color:#0e1115}
+.ipo-week-events{position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:22px;gap:4px 0;padding-top:39px;pointer-events:none}
+.ipo-event{display:flex;align-items:center;min-width:0;text-align:left;background:var(--event-bg);border:0;border-radius:13px;padding:0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#242932;font-size:12px;font-weight:600;pointer-events:auto;line-height:22px;margin:0 5px 0 2px;letter-spacing:-.4px}
+.ipo-event .mini-dot{height:16px;width:16px;border-radius:50%;background:#ffffffb9;color:#9ba4ae;margin-right:5px;font-size:10px;display:inline-grid;place-items:center;flex-shrink:0}
+.ipo-event[hidden]{display:none}
+.ipo-current-side h2{font-size:19px;letter-spacing:-.7px;margin:0 0 25px}
+.ipo-side-tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 0 34px}
+.ipo-side-tabs button{padding:13px 0;font-size:14px;background:white;border:0;border-bottom:1px solid #e6e8ea;color:#858b91;white-space:nowrap}
+.ipo-side-tabs button.selected{border-bottom:2px solid #14171b;color:#12171b;font-weight:650}
+.ipo-side-entry{margin:0 0 35px}.side-date{font-size:14px;margin-bottom:13px}.side-date span{font-size:12px;color:#74849d}
+.ipo-side-card{width:100%;min-height:100px;border:1px solid #dfe2e5;border-radius:7px;background:#fff;text-align:left;padding:16px;display:flex;gap:11px;align-items:center}
+.company-placeholder{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#e5e8ea;color:white;font-size:20px;flex-shrink:0}
+.company-info{flex:1;min-width:0}.company-info strong{font-size:14px;display:block}.company-info small{display:block;font-size:12px;color:#3f526f}.chevron{font-size:25px;color:#d2d6da}
+.side-disclosure,.ipo-demo-note{font-size:11px;color:#a0a6ad}.ipo-demo-note{margin:18px 0 30px}
+.ipo-popover{margin:25px 0;max-width:830px;padding:24px;border:1px solid #dfe3e6;border-radius:8px;background:#f9fafb}
+.ipo-popover[hidden]{display:none}.ipo-popover-top{display:flex;justify-content:space-between}.ipo-popover-top button{border:0;background:none;font-size:22px;padding:0 8px}.ipo-popover p{font-size:13px;color:#66717d;margin:12px 0}
+@media(max-width:1000px){.ipo-workarea{grid-template-columns:minmax(0,1fr) 285px;gap:26px}.service-page{width:calc(100% - 36px)}}
+@media(max-width:780px){.ipo-workarea{display:block}.service-page{padding-top:36px!important;width:calc(100% - 30px)}.ipo-current-side{margin-top:38px}.ipo-week-row,.ipo-day{min-height:225px}.ipo-event{font-size:10px;padding:0 4px}.ipo-event .mini-dot{display:none}.ipo-month-bar h2{font-size:20px}.phase-pill{font-size:11px;padding:6px 9px}}
+</style>`;
+module.exports={calendar,stock,faq,reports,reportDetail,news,discussion,styles:styles+ipoAuditStyles+ipoCalendarFidelity};
