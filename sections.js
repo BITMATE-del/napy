@@ -20,6 +20,7 @@ if(tab==='investment')content='<div class="section-head"><h2>기업 투자정보
 if(tab==='discussion')content='<div class="section-head"><h2>'+name+' 토론</h2><p>종목별 의견을 나누는 게시판입니다.</p></div><div class="topic-compose"><form action="/discussion" method="get"><input name="q" placeholder="게시글 제목 또는 내용을 검색" aria-label="토론 검색"><button>검색</button></form></div><div class="empty-chart">등록된 게시글이 없습니다.</div>';
 if(tab==='ipo')content='<div class="section-head"><h2>IPO 진행 현황</h2><p>상장 심사 진행 여부와 관련 공시를 표시합니다.</p></div><div class="process">'+['주관사 선정','심사청구','심사승인','수요예측','공모청약','상장'].map((x,i)=>'<span><b>'+(i+1)+'</b>'+x+'</span>').join('')+'</div><div class="empty-chart">해당 기업 IPO 공식 자료 연동 전</div>';
 return {title:name,body:'<div class="detail-identity"><span class="detail-logo">'+name[0]+'</span><div><h1>'+name+'</h1><p>'+esc(code)+' · '+esc(s[3])+'종목</p></div><div class="detail-quote"><strong>시세 미제공</strong><small>실거래 데이터 연동 전</small></div></div>'+nav+'<div class="preview-alert">실제 주식 거래 및 시세 서비스가 아닌 개발 미리보기입니다.</div>'+content}
+}
 function emptyTable(columns){return '<table class="subtable empty-table"><thead><tr>'+columns.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody><tr><td colspan="'+columns.length+'">표시할 데이터가 없습니다.</td></tr></tbody></table>'}
 const questions=[
 ['거래','비상장주식 거래는 어떻게 진행되나요?','종목 검색과 주문 절차는 서비스 준비가 완료된 후 안내됩니다.'],
