@@ -62,6 +62,32 @@ function calendar(u){
   const script='<script>(function(){const entries='+JSON.stringify(samples)+';const labels='+JSON.stringify(Object.fromEntries(phases.map(x=>[x[0],x[1]])))+';const enabled=new Set(Object.keys(labels));let sideTab="진행";const side=document.getElementById("ipo-side-cards"),modal=document.getElementById("ipo-event-detail");function showEvent(id){const e=entries.find(x=>x.id===id);if(!e)return;document.getElementById("ipo-event-name").textContent=e.name;document.getElementById("ipo-event-phase").textContent="단계: "+labels[e.type];document.getElementById("ipo-event-period").textContent="일정: "+e.start+" ~ "+e.end;modal.hidden=false;modal.scrollIntoView({block:"nearest",behavior:"smooth"})}function refresh(){document.querySelectorAll(".ipo-event").forEach(el=>{el.hidden=!enabled.has(el.dataset.eventType)});document.querySelectorAll("[data-filter-type]").forEach(el=>{let on=enabled.has(el.dataset.filterType);el.classList.toggle("selected",on);el.setAttribute("aria-pressed",String(on))})}function renderSide(){side.replaceChildren();const matching=entries.filter(x=>x.group===sideTab).slice(0,6);matching.forEach(e=>{const box=document.createElement("div");box.className="ipo-side-entry";const date=document.createElement("div");date.className="side-date";date.textContent=(sideTab==="진행"?"진행중 ":"청약예정 ")+e.start.slice(5)+" 일정 예시";const b=document.createElement("button");b.type="button";b.className="ipo-side-card";b.dataset.eventId=e.id;const icon=document.createElement("span");icon.className="company-placeholder";icon.textContent="▦";const info=document.createElement("span");info.className="company-info";const name=document.createElement("strong");name.textContent=e.name;const price=document.createElement("small");price.textContent="공모가 미확정";const ratio=document.createElement("small");ratio.textContent="기관경쟁률 미제공";info.append(name,price,ratio);const arrow=document.createElement("span");arrow.className="chevron";arrow.textContent="›";b.append(icon,info,arrow);box.append(date,b);side.append(box)})}document.addEventListener("click",e=>{const filter=e.target.closest("[data-filter-type]");if(filter){const type=filter.dataset.filterType;enabled.has(type)?enabled.delete(type):enabled.add(type);refresh();return}const tab=e.target.closest("[data-side-tab]");if(tab){sideTab=tab.dataset.sideTab;document.querySelectorAll("[data-side-tab]").forEach(x=>x.classList.toggle("selected",x===tab));renderSide();return}const bar=e.target.closest("[data-event-id]");if(bar){showEvent(bar.dataset.eventId);return}if(e.target.id==="ipo-event-close"){modal.hidden=true}});refresh()})();</script>';
   return {title:'공모주 IPO 캘린더',body:head+notices+detail+script};
 }
+
+function ipoTrade(u){
+const tab=u.searchParams.get('selectedTab')||'OFFER_SUBSCRIPTION';
+const faqs=[
+['IPO, 공모주 청약이 무슨 뜻인가요?','IPO는 기업이 주식을 처음 공개시장에 상장하기 위한 절차이며, 공모주 청약은 신규 발행 주식 등에 투자자가 청약을 신청하는 과정입니다.'],
+['기업은 IPO(기업공개)를 왜 하나요?','공개시장에서 자금을 조달하고 주주 기반을 확대하기 위해 진행합니다. 기업마다 목적과 일정은 다릅니다.'],
+['IPO 절차는 어떻게 진행되나요?','일반적으로 상장심사, 신고서 제출, 수요예측, 공모청약, 배정, 상장 순서로 진행될 수 있으며 세부 절차는 시장 및 기업에 따라 달라집니다.'],
+['공모주 청약으로 배정받기 어렵다면, 해당 주식을 청약 전에도 미리 매수할 수 있나요?','비상장 거래지원 여부와 투자자 자격, 관련 중개사 규정 등을 확인해야 합니다. 모든 청약 예정 종목을 청약 전에 거래할 수 있는 것은 아닙니다.']
+];
+const qa='<section class="reference-ipo-faq" id="faq"><h2>IPO, 이렇게 궁금해요!</h2><div class="ipo-faq-columns"><div><h3>IPO 공모주 청약의 모든 것</h3><div class="ipo-faq-accordion">'+faqs.map(([q,a])=>'<details><summary>'+esc(q)+'<span>⌄</span></summary><p>'+esc(a)+'</p></details>').join('')+'</div></div><aside><h3>IPO News 모아보기</h3><div class="ipo-related-news">'+['IPO 관련 기업 소식','신규 상장기업 공시 동향','비상장주식 시장 동향','공모주 청약 관련 정보','상장심사 관련 뉴스'].map((x,i)=>'<a href="/news"><span class="ipo-news-circle">'+(i+1)+'</span><span><strong>'+x+'</strong><small>뉴스 연동 준비 중</small></span></a>').join('')+'</div></aside></div></section>';
+if(tab==='FAQ')return {title:'IPO FAQ',body:qa};
+const volume=[
+{name:'무신사',code:'DEMO-F',market:'일반',price:'미제공',change:'미제공',time:'거래 데이터 미연동'},
+{name:'노바셀테크놀로지',code:null,market:'전문',price:'미제공',change:'미제공',time:'거래 데이터 미연동'}
+];
+const cards=[
+['메를로랩','전문','심사청구'],['인스페이스','전문','심사청구'],['굿다이글로벌','전문','심사청구'],['패스트파이브','전문','심사청구'],['에버스핀','전문','심사청구'],['세미솔루션','전문','심사청구'],['뱅크샐러드','전문','심사청구']
+];
+const volumeBox='<section class="ipo-volume-card"><div class="ipo-card-head"><h3>지금 거래 많은 IPO 종목 TOP5</h3><span>데이터 연동 전</span></div><div class="ipo-volume-items">'+volume.map((x,i)=>'<a class="ipo-volume-item" href="'+(x.code?'/stock/'+x.code:'/stock/rank')+'"><span class="ipo-volume-index">'+(i+1)+'</span><span class="ipo-volume-avatar">'+x.name[0]+'</span><span class="ipo-volume-label"><strong>'+x.name+' <small>IPO</small></strong><em>'+x.market+'　'+x.price+'</em></span><span class="ipo-volume-state"><b>거래 여부 확인 필요</b><small>'+x.time+'</small></span></a>').join('')+'</div></section>';
+const bars='<div class="ipo-bar-chart"><div class="ipo-chart-plot"><div class="ipo-chart-bar first" style="height:27%"></div><div class="ipo-chart-bar second" style="height:52%"></div><div class="ipo-chart-bar third" style="height:79%"></div></div><div class="ipo-chart-labels"><span>비상장 가격</span><span>공모가</span><span>상장 후 최고가</span></div><div class="ipo-chart-values"><span>미제공</span><span>미제공</span><span>미제공</span></div></div>';
+const chartBox='<section class="ipo-comparison-card"><div class="ipo-card-head"><h3>비상장 주식일 때 미리 샀다면?</h3><div class="ipo-carousel-actions"><button type="button" id="ipo-chart-prev" aria-label="이전 기업">‹</button><button type="button" id="ipo-chart-next" aria-label="다음 기업">›</button></div></div><div class="ipo-compare-company"><span class="ipo-volume-avatar" id="ipo-compare-symbol">A</span><strong id="ipo-compare-name">비교 예시 A</strong><small>자료 연동 전</small></div>'+bars+'<div class="ipo-chart-note">* 차트 높이는 디자인 예시이며 실제 가격이나 투자 수익률을 나타내지 않습니다.</div></section>';
+const upBox='<section class="ipo-preparing"><div class="ipo-preparing-heading"><h2>이제 막 상장준비를 시작한, 눈여겨 볼 종목</h2><span>예시 종목 · 공식 일정 미연동</span><div class="ipo-carousel-actions"><button type="button" id="ipo-cards-prev" aria-label="이전 종목">‹</button><button type="button" id="ipo-cards-next" aria-label="다음 종목">›</button></div></div><div class="ipo-horizontal-clip"><div class="ipo-horizontal-track" id="ipo-horizontal-track">'+cards.map((x,i)=>'<article class="ipo-preparing-card"><div class="ipo-preparing-main"><span class="ipo-company-icon">'+x[0].slice(0,1)+'</span><strong>'+x[0]+'</strong><small>'+x[1]+'</small></div><div class="ipo-preparing-bottom">일정 미연동 · '+x[2]+'</div></article>').join('')+'</div></div></section>';
+const top='<section class="ipo-trade-area"><div class="ipo-trade-inner"><h2>청약 전에도 비상장 주식으로 미리 거래할 수 있어요!</h2><div class="ipo-trade-grid">'+volumeBox+chartBox+'</div>'+upBox+'</div></section>';
+const script='<script>(function(){const track=document.getElementById("ipo-horizontal-track"), names=["비교 예시 A","비교 예시 B","비교 예시 C"];let index=0;document.getElementById("ipo-cards-prev")?.addEventListener("click",()=>{track.scrollBy({left:-380,behavior:"smooth"})});document.getElementById("ipo-cards-next")?.addEventListener("click",()=>{track.scrollBy({left:380,behavior:"smooth"})});function setName(n){index=(n+names.length)%names.length;document.getElementById("ipo-compare-name").textContent=names[index];document.getElementById("ipo-compare-symbol").textContent=String.fromCharCode(65+index)}document.getElementById("ipo-chart-prev")?.addEventListener("click",()=>setName(index-1));document.getElementById("ipo-chart-next")?.addEventListener("click",()=>setName(index+1))})();</script>';
+return {title:'청약 전 거래',body:top+qa+script};
+}
 function stock(s,u) {
 const code=s[1],name=esc(s[0]),tab=u.searchParams.get('tab')||'price';
 const tabs=[['price','시세'],['investment','투자정보'],['discussion','토론'],['ipo','IPO']];
@@ -143,4 +169,44 @@ const ipoCalendarFidelity=`<style id="ipo-calendar-fidelity">
 @media(max-width:1000px){.ipo-workarea{grid-template-columns:minmax(0,1fr) 285px;gap:26px}.service-page{width:calc(100% - 36px)}}
 @media(max-width:780px){.ipo-workarea{display:block}.service-page{padding-top:36px!important;width:calc(100% - 30px)}.ipo-current-side{margin-top:38px}.ipo-week-row,.ipo-day{min-height:225px}.ipo-event{font-size:10px;padding:0 4px}.ipo-event .mini-dot{display:none}.ipo-month-bar h2{font-size:20px}.phase-pill{font-size:11px;padding:6px 9px}}
 </style>`;
-module.exports={calendar,stock,faq,reports,reportDetail,news,discussion,styles:styles+ipoAuditStyles+ipoCalendarFidelity};
+const ipoTradeStyles=`<style id="ipo-trade-reference">
+.service-page:has(.ipo-trade-area){max-width:none!important;width:100%!important;padding:0!important;margin:0!important}
+.service-page:has(.ipo-trade-area) .service-tabs{width:min(1260px,calc(100% - 48px));margin:0 auto!important;padding:25px 0 20px!important}
+.ipo-trade-area{background:#f5f6f8;padding:45px 0 75px}
+.ipo-trade-inner{max-width:1260px;margin:auto}
+.ipo-trade-inner>h2{margin:0 0 43px;font-size:21px;letter-spacing:-.6px}
+.ipo-trade-grid{display:grid;grid-template-columns:minmax(0,760px) minmax(0,380px);gap:60px}
+.ipo-volume-card,.ipo-comparison-card{border:1px solid #dde1e4;background:#fff;border-radius:8px;min-height:455px;padding:24px}
+.ipo-card-head,.ipo-preparing-heading{display:flex;align-items:center;gap:12px}
+.ipo-card-head h3{font-size:19px;letter-spacing:-.6px;margin:0;font-weight:700}
+.ipo-card-head>span,.ipo-preparing-heading>span{font-size:12px;color:#afb4ba;margin-left:auto}
+.ipo-volume-items{margin-top:33px}
+.ipo-volume-item{display:flex;align-items:center;gap:15px;text-decoration:none;color:#11171b;min-height:79px}
+.ipo-volume-index{width:13px;text-align:center;font-size:14px}
+.ipo-volume-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#eef1f5;color:#5b7283;font-size:14px;flex-shrink:0;border:1px solid #e6e9ec}
+.ipo-volume-label{flex:1;min-width:0}.ipo-volume-label strong{display:block;font-size:15px}.ipo-volume-label strong small{border-radius:10px;background:#f2f3f5;padding:2px 6px;color:#9ba1a8;font-size:10px}.ipo-volume-label em{font-size:12px;color:#9da5ae;font-style:normal;display:block;margin-top:5px}
+.ipo-volume-state{text-align:right;font-size:11px}.ipo-volume-state b{color:#db6368;display:block;font-weight:500}.ipo-volume-state small{color:#a5abb1}
+.ipo-carousel-actions{display:flex;gap:4px;margin-left:auto}.ipo-carousel-actions button{width:27px;height:26px;padding:0;border:1px solid #cdd2d6;background:#fff;color:#69737d;border-radius:2px;font-size:20px;line-height:20px}
+.ipo-compare-company{display:flex;align-items:center;gap:10px;margin:32px 0 10px}.ipo-compare-company .ipo-volume-avatar{width:27px;height:27px;font-size:10px}.ipo-compare-company strong{font-size:15px}.ipo-compare-company small{margin-left:auto;color:#a0a8b0;font-size:11px}
+.ipo-bar-chart{margin:20px 12px 0}.ipo-chart-plot{display:flex;align-items:flex-end;justify-content:space-around;border-bottom:1px solid #202429;height:155px}.ipo-chart-bar{background:#f9cbd0;width:48px}
+.ipo-chart-labels,.ipo-chart-values{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:8px;font-size:12px;margin-top:10px}.ipo-chart-values{margin-top:2px;font-weight:700}.ipo-chart-note{background:#f4f5f6;color:#9fa7af;border-radius:7px;padding:14px;margin-top:31px;font-size:11px}
+.ipo-preparing{margin-top:65px}.ipo-preparing-heading{margin-bottom:25px}.ipo-preparing-heading h2{font-size:19px;letter-spacing:-.5px;margin:0}.ipo-preparing-heading>span{margin-left:0}.ipo-horizontal-clip{overflow-x:auto;scrollbar-width:none}.ipo-horizontal-track{display:flex;gap:16px;width:max-content;padding-bottom:10px}
+.ipo-preparing-card{width:166px;height:177px;border:1px solid #e2e6e9;border-radius:9px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+.ipo-preparing-main{padding:16px 16px 12px;flex:1}.ipo-company-icon{display:grid;place-items:center;border-radius:50%;border:1px solid #e4e7ea;width:28px;height:28px;color:#8a939c;font-size:11px}
+.ipo-preparing-main strong{display:block;font-size:15px;margin:13px 0 7px}.ipo-preparing-main small{font-size:12px;color:#a0a5ac}.ipo-preparing-bottom{background:#f7f8f9;font-size:12px;padding:12px 15px;white-space:nowrap;color:#666f77}
+.reference-ipo-faq{max-width:1260px;margin:auto;padding:75px 0 85px;min-height:620px}
+.reference-ipo-faq>h2{font-size:22px;letter-spacing:-.7px;margin:0 0 45px}
+.ipo-faq-columns{display:grid;grid-template-columns:minmax(0,760px) minmax(0,380px);gap:60px}
+.ipo-faq-columns h3{font-size:19px;letter-spacing:-.5px;margin:0 0 28px}
+.ipo-faq-accordion{display:flex;flex-direction:column;gap:16px}.ipo-faq-accordion details{border:1px solid #dfe3e6;border-radius:9px;background:#fff}
+.ipo-faq-accordion summary{padding:18px 23px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;gap:12px}
+.ipo-faq-accordion summary::-webkit-details-marker{display:none}.ipo-faq-accordion summary span{font-size:19px}.ipo-faq-accordion details[open] summary span{transform:rotate(180deg)}.ipo-faq-accordion details p{padding:0 23px 20px;color:#6c7680;font-size:13px;line-height:1.7}
+.ipo-related-news{display:flex;flex-direction:column;gap:18px}.ipo-related-news a{display:flex;align-items:center;gap:12px;min-height:55px;text-decoration:none;color:#111820}
+.ipo-news-circle{display:grid;place-items:center;width:38px;height:38px;flex-shrink:0;border:1px solid #e7e8ea;border-radius:50%;font-size:12px;color:#8798a8}
+.ipo-related-news strong{display:block;font-size:14px;max-width:305px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ipo-related-news small{display:block;font-size:12px;color:#9da5ae;margin-top:4px}
+.service-page:has(.reference-ipo-faq):not(:has(.ipo-trade-area)){max-width:none!important;width:100%!important;padding:0!important}
+.service-page:has(.reference-ipo-faq):not(:has(.ipo-trade-area)) .service-tabs{max-width:1260px;margin:0 auto 30px!important;padding:25px 0}
+@media(max-width:1340px){.ipo-trade-inner,.reference-ipo-faq{margin-left:32px;margin-right:32px}.ipo-trade-grid,.ipo-faq-columns{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:35px}}
+@media(max-width:780px){.ipo-trade-inner,.reference-ipo-faq{margin-left:17px;margin-right:17px}.ipo-trade-grid,.ipo-faq-columns{grid-template-columns:1fr;gap:25px}.ipo-trade-area{padding:35px 0}.ipo-volume-card,.ipo-comparison-card{min-height:320px;padding:17px}.ipo-trade-inner>h2{font-size:19px;margin-bottom:24px}.ipo-preparing{margin-top:40px}.ipo-preparing-heading{flex-wrap:wrap}.reference-ipo-faq{padding:45px 0}.service-page:has(.ipo-trade-area) .service-tabs{width:calc(100% - 34px)}}
+</style>`;
+module.exports={calendar,ipoTrade,stock,faq,reports,reportDetail,news,discussion,styles:styles+ipoAuditStyles+ipoCalendarFidelity+ipoTradeStyles};
