@@ -1,0 +1,70 @@
+{
+  "purpose": "reference asset inventory; verified via source image links 2026-12-16",
+  "status": "external URL reference only; binary files not copied to repo; usage permissions to be handled by operator",
+  "assets": [
+    {
+      "section": "home/banner",
+      "name": "시장 상위 종목 배너",
+      "original": "https://static.ustockplus.com/admin/2026-10/bf2bf07e-1788-446a-8a27-ca1d5c32b62d.png",
+      "used": true
+    },
+    {
+      "section": "home/banner",
+      "name": "일반종목 이용안내 배너",
+      "original": "https://static.ustockplus.com/admin/2026-09/c9702444-7777-457f-a187-fdfa4ebc1326.png",
+      "used": true
+    },
+    {
+      "section": "home/banner",
+      "name": "비상장 주식 101 배너",
+      "original": "https://static.ustockplus.com/admin/2023-01/cf22e3d2-981f-4ea4-96fc-ea5022b7b9ab.png",
+      "used": true
+    },
+    {
+      "section": "home/banner",
+      "name": "선학개미 학습 콘텐츠 배너",
+      "original": "https://static.ustockplus.com/admin/2024-08/cc6fd2f6-ae6e-42b6-9642-67f4f6f54e04.png",
+      "used": true
+    },
+    {
+      "section": "introduction",
+      "name": "main-right-item",
+      "original": "https://ustock.naver.com/_next/image?q=75&url=%2Fimages%2Fintroduction%2Fmain-right-item%403x.png&w=1080",
+      "used": false
+    },
+    {
+      "section": "introduction",
+      "name": "stock-left",
+      "original": "https://ustock.naver.com/_next/image?q=75&url=%2Fimages%2Fintroduction%2Fstock-left%403x.png&w=1080",
+      "used": true
+    },
+    {
+      "section": "introduction",
+      "name": "post-right",
+      "original": "https://ustock.naver.com/_next/image?q=75&url=%2Fimages%2Fintroduction%2Fpost-right%403x.png&w=1080",
+      "used": true
+    },
+    {
+      "section": "introduction",
+      "name": "market-left",
+      "original": "https://ustock.naver.com/_next/image?q=75&url=%2Fimages%2Fintroduction%2Fmarket-left%403x.png&w=1080",
+      "used": true
+    },
+    {
+      "section": "introduction",
+      "name": "stock-detail-right",
+      "original": "https://ustock.naver.com/_next/image?q=75&url=%2Fimages%2Fintroduction%2Fstock-detail-right%403x.png&w=1080",
+      "used": true
+    },
+    {
+      "section": "introduction",
+      "name": "1_1-chat-room-left",
+      "original": "https://ustock.naver.com/_next/image?q=75&url=%2Fimages%2Fintroduction%2F1_1-chat-room-left%403x.png&w=1080",
+      "used": true
+    }
+  ],
+  "videoAssets": [],
+  "videoVerification": "No source video URL has yet been verified",
+  "fontVerification": "Original computed font family and font file URLs have not been verified",
+  "scope": "Partial inventory, not exhaustive"
+}
