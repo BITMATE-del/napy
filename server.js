@@ -114,5 +114,32 @@ else if(p==='/events'||p==='/service/promotion')html=page('이벤트','<section 
 else if(p==='/notices'||p==='/service/notice'){const v=notices.list(u);html=page(v.title,v.body,'/service/notice')}
 else if(p.startsWith('/service/notice/')){const v=notices.detail(p.slice('/service/notice/'.length));if(v)html=page(v.title,v.body,'/service/notice')}
 return html?send(res,200,html,'text/html; charset=utf-8',req.method==='HEAD'):send(res,404,'페이지를 찾을 수 없습니다.','text/plain; charset=utf-8')}
-function send(res,status,body,type='text/plain; charset=utf-8',head=false){res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(head?'':body)}
+let imageLookup=null;
+function loadOriginalMedia(){
+ if(imageLookup)return imageLookup;
+ imageLookup=new Map();
+ try{
+  const m=JSON.parse(fs.readFileSync(path.join(__dirname,'public','source-media','manifest.json'),'utf8'));
+  for(const rec of m.records||[]){
+   if(!rec.original||!rec.path)continue;
+   imageLookup.set(rec.original,rec.path);
+  }
+ }catch{}
+ return imageLookup;
+}
+function localizeOriginalImages(html){
+ const lookup=loadOriginalMedia();
+ if(!lookup.size||typeof html!=='string')return html;
+ return html.replace(/(\b(?:src|poster))="(https:\/\/[^"]+)"/g,(whole,attr,uri)=>{
+  try{
+   const value=uri.replace(/&amp;/g,'&');
+   const url=new URL(value);
+   const actual=url.pathname==='/_next/image'&&url.searchParams.has('url')?new URL(url.searchParams.get('url'),url.origin).href:url.href;
+   const file=lookup.get(actual);
+   if(file)return attr+'="'+file+'"';
+  }catch{}
+  return whole;
+ });
+}
+function send(res,status,body,type='text/plain; charset=utf-8',head=false){if(type.startsWith('text/html'))body=localizeOriginalImages(body);res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(head?'':body)}
 http.createServer(respond).listen(process.env.PORT||3000,'0.0.0.0');
