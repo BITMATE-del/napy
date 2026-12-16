@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import {PNG} from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import fs from 'node:fs/promises';
-const pages=[['home','/','/'],['intro','/introduction','/introduction'],['ipo','/service/ipo','/service/ipo'],['pre-ipo','/service/ipo?selectedTab=OFFER_SUBSCRIPTION','/service/ipo?selectedTab=OFFER_SUBSCRIPTION'],['faq','/service/ipo?selectedTab=FAQ','/service/ipo?selectedTab=FAQ'],['notice','/service/notice','/service/notice'],['stock','/stock/389930','/stock/DEMO-D']];
+const pages=[['home','/','/'],['intro','/introduction','/introduction'],['ipo','/service/ipo','/service/ipo'],['pre-ipo','/service/ipo?selectedTab=OFFER_SUBSCRIPTION','/service/ipo?selectedTab=OFFER_SUBSCRIPTION'],['faq','/service/ipo?selectedTab=FAQ','/service/ipo?selectedTab=FAQ'],['notice','/service/notice','/service/notice'],['stock','/stock/389930','/stock/389930']];
 const sizes=[['desktop',1440,900],['mobile',390,844]];
 const out='visual-audit-results';await fs.mkdir(out,{recursive:true});const browser=await chromium.launch({headless:true,args:['--disable-dev-shm-usage']});
 const result={generatedAt:new Date().toISOString(),pages:[],note:'Page comparison diagnostic; changing market data causes expected differences.'};
