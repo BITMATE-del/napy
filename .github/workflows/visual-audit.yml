@@ -5,10 +5,11 @@ on:
     paths:
       - 'audit/visual-compare.mjs'
       - 'audit/download-assets.mjs'
+      - 'audit/publish-assets.mjs'
       - '.github/workflows/visual-audit.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   visual-audit:
     runs-on: ubuntu-latest
@@ -27,6 +28,9 @@ jobs:
       - name: Capture source image, video and font assets
         if: success()
         run: node audit/download-assets.mjs
+      - name: Stage captured media for self-hosting
+        if: success()
+        run: node audit/publish-assets.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -34,3 +38,15 @@ jobs:
           path: visual-audit-results/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Commit original media into repository
+        if: success()
+        run: |
+          git config user.name "napy-audit-bot"
+          git config user.email "napy-audit-bot@users.noreply.github.com"
+          git add public/source-media/
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive audited source media locally"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
