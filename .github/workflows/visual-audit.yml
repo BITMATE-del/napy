@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'audit/visual-compare.mjs'
+      - 'audit/download-assets.mjs'
       - '.github/workflows/visual-audit.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +24,9 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Compare original against NAPY
         run: node audit/visual-compare.mjs
+      - name: Capture source image, video and font assets
+        if: success()
+        run: node audit/download-assets.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
