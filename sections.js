@@ -74,7 +74,7 @@ const faqs=[
 const qa='<section class="reference-ipo-faq" id="faq"><h2>IPO, 이렇게 궁금해요!</h2><div class="ipo-faq-columns"><div><h3>IPO 공모주 청약의 모든 것</h3><div class="ipo-faq-accordion">'+faqs.map(([q,a])=>'<details><summary>'+esc(q)+'<span>⌄</span></summary><p>'+esc(a)+'</p></details>').join('')+'</div></div><aside><h3>IPO News 모아보기</h3><div class="ipo-related-news">'+['IPO 관련 기업 소식','신규 상장기업 공시 동향','비상장주식 시장 동향','공모주 청약 관련 정보','상장심사 관련 뉴스'].map((x,i)=>'<a href="/news"><span class="ipo-news-circle">'+(i+1)+'</span><span><strong>'+x+'</strong><small>뉴스 연동 준비 중</small></span></a>').join('')+'</div></aside></div></section>';
 if(tab==='FAQ')return {title:'IPO FAQ',body:qa};
 const volume=[
-{name:'무신사',code:'DEMO-F',market:'일반',price:'미제공',change:'미제공',time:'거래 데이터 미연동'},
+{name:'무신사',code:'458860',market:'일반',price:'미제공',change:'미제공',time:'거래 데이터 미연동'},
 {name:'노바셀테크놀로지',code:null,market:'전문',price:'미제공',change:'미제공',time:'거래 데이터 미연동'}
 ];
 const cards=[
