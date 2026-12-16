@@ -80,7 +80,18 @@ function themes(){let groups=[...new Set(stocks.map(s=>s[2]))];return page('테�
 function themePage(name){let found=stocks.filter(s=>s[2]===name);if(!found.length)return null;return page('#'+name,note+'<p class="sub-desc">테마별 종목 정보</p>'+stockRows(found),'/themes')}
 function listPage(title,description,items,route){return page(title,note+'<p class="sub-desc">'+description+'</p><div class="sub-card-grid">'+items.map(([t,d])=>card(t,d,route)).join('')+'</div>',route)}
 function homePage(){let result=home.replace(/href="#ranking"/g,'href="/stock/rank"').replace(/href="#ipo-calendar"/g,'href="/service/ipo"').replace(/href="#ipo"/g,'href="/service/ipo"').replace(/href="#news"/g,'href="/news"').replace(/href="#reports"/g,'href="/reports"').replace(/href="#themes"/g,'href="/themes"').replace(/href="#discussion"/g,'href="/discussion"').replace(/href="#hot"/g,'href="/discussion"').replace(/href="#tips"/g,'href="/introduction"');result=result.replace('id="all-stock"','id="all-stock" onclick="location.href=\'/stock/rank\'"');result=result.replace("$('#all-stock').onclick=()=>{sort='cap';renderRank();$('#ranking').scrollIntoView({behavior:'smooth'})};","$('#all-stock').onclick=()=>location.assign('/stock/rank');");result=result.replace(/function openDetail\(d\)\{[\s\S]*?\}\s*\$\('#close-detail'\)/,"function openDetail(d){location.assign('/stock/'+encodeURIComponent(d.code))}\n$('#close-detail')");result=result.replace(/<header class="header">[\s\S]*?<\/header>/,header('/'));result=result.replace('</head>',webFont+extra+designV2+footerStyles+originalFontPreference+'</head>');return result}
-function respond(req,res){let u;try{u=new URL(req.url,'http://localhost')}catch{return send(res,400,'Bad request')};if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,'Method Not Allowed');if(u.pathname==='/health')return send(res,200,'ok','text/plain');let p=u.pathname.replace(/\/$/,'')||'/';let html=null;
+function respond(req,res){let u;try{u=new URL(req.url,'http://localhost')}catch{return send(res,400,'Bad request')};if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,'Method Not Allowed');if(u.pathname==='/health')return send(res,200,'ok','text/plain');
+if(u.pathname.startsWith('/source-media/')){
+ const filename=u.pathname.slice('/source-media/'.length);
+ if(!/^[a-f0-9]{24}\.(?:png|jpe?g|webp|gif|svg|avif|mp4|webm|woff2?|bin)$/i.test(filename))return send(res,404,'Not Found');
+ try{
+  const binary=fs.readFileSync(path.join(__dirname,'public','source-media',filename));
+  const ext=path.extname(filename).slice(1).toLowerCase(),mime={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',svg:'image/svg+xml',gif:'image/gif',avif:'image/avif',mp4:'video/mp4',webm:'video/webm',woff:'font/woff',woff2:'font/woff2'}[ext]||'application/octet-stream';
+  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'public, max-age=604800, immutable','X-Content-Type-Options':'nosniff'});
+  return res.end(req.method==='HEAD'?'':binary);
+ }catch{return send(res,404,'Not Found')}
+}
+let p=u.pathname.replace(/\/$/,'')||'/';let html=null;
 if(p==='/')html=homePage();
 else if(p==='/stock/rank')html=rank(u.searchParams);
 else if(p==='/service/ipo') {const tab=u.searchParams.get('selectedTab')||'';const v=tab==='FAQ'||tab==='OFFER_SUBSCRIPTION'?sections.ipoTrade(u):sections.calendar(u);html=page(v.title,v.body,p,tab)}
