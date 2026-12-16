@@ -5,6 +5,9 @@ on:
     paths:
       - 'audit/visual-compare.mjs'
       - 'audit/download-assets.mjs'
+      - 'server.js'
+      - 'notices.js'
+      - 'public/index.html'
       - 'audit/publish-assets.mjs'
       - '.github/workflows/visual-audit.yml'
   workflow_dispatch:
