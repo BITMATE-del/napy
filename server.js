@@ -6,16 +6,16 @@ const home=fs.readFileSync(path.join(__dirname,'public','index.html'),'utf8');
 const webFont="<link rel=\"preconnect\" href=\"https://cdn.jsdelivr.net\" crossorigin><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/gh/orioncactus/pretendard@latest/dist/web/variable/pretendardvariable-dynamic-subset.css\">";
 const styles=[...home.matchAll(/<style[^>]*>[\s\S]*?<\/style>/g)].map(x=>x[0]).join('');
 const stocks=[
-['두나무','DEMO-D','핀테크','일반','미제공','미제공'],
-['컬리','DEMO-B','식품/딜리버리','일반','미제공','미제공'],
-['빗썸','DEMO-C','핀테크','일반','미제공','미제공'],
-['무신사','DEMO-F','이커머스','일반','미제공','미제공'],
-['에스엠랩','DEMO-E','2차전지','일반','미제공','미제공'],
-['야놀자','DEMO-A','여행/숙박','일반','미제공','미제공'],
-['오리온이엔씨','DEMO-G','산업','일반','미제공','미제공'],
-['아이월드제약','DEMO-H','제약/바이오','일반','미제공','미제공'],
+['두나무','389930','핀테크','일반','미제공','미제공'],
+['컬리','408480','식품/딜리버리','일반','미제공','미제공'],
+['빗썸','341650','핀테크','일반','미제공','미제공'],
+['무신사','458860','이커머스','일반','미제공','미제공'],
+['에스엠랩','419350','2차전지','일반','미제공','미제공'],
+['야놀자','350920','여행/숙박','일반','미제공','미제공'],
+['오리온이엔씨','416920','산업','일반','미제공','미제공'],
+['아이월드제약','323530','제약/바이오','일반','미제공','미제공'],
 ['넷마블에프앤씨','DEMO-I','게임','일반','미제공','미제공'],
-['셀메드','DEMO-J','제약/바이오','일반','미제공','미제공']
+['셀메드','238930','제약/바이오','일반','미제공','미제공']
 ];
 const nav=[['/','홈'],['/stock/rank','종목 순위'],['/service/ipo','공모주 IPO 캘린더'],['/news','주요 뉴스'],['/reports','전문가 리포트'],['/themes','테마별 종목'],['/discussion','토론']];
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -95,7 +95,7 @@ if(p==='/')html=homePage();
 else if(p==='/stock/rank')html=rank(u.searchParams);
 else if(p==='/service/ipo') {const tab=u.searchParams.get('selectedTab')||'';const v=tab==='FAQ'||tab==='OFFER_SUBSCRIPTION'?sections.ipoTrade(u):sections.calendar(u);html=page(v.title,v.body,p,tab)}
 else if(p==='/search')html=search(u.searchParams.get('q')||'');
-else if(p.startsWith('/stock/')){const id=decodeURIComponent(p.slice(7));const item=stocks.find(x=>x[1]===id);if(item){const v=sections.stock(item,u);html=page(v.title,v.body,'/stock/rank')}}
+else if(p.startsWith('/stock/')){const id=decodeURIComponent(p.slice(7));const aliases={"DEMO-D":"389930","DEMO-B":"408480","DEMO-C":"341650","DEMO-F":"458860","DEMO-E":"419350","DEMO-A":"350920","DEMO-G":"416920","DEMO-H":"323530","DEMO-J":"238930"};const item=stocks.find(x=>x[1]===(aliases[id]||id));if(item){const v=sections.stock(item,u);html=page(v.title,v.body,'/stock/rank')}}
 else if(p==='/themes')html=themes();
 else if(p.startsWith('/themes/'))html=themePage(decodeURIComponent(p.slice(8)));
 else if(p==='/news'){const v=sections.news(u);html=page(v.title,v.body,p)}
