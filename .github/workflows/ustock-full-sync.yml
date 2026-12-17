@@ -1,0 +1,38 @@
+name: Resolve Public Full Stock Catalog
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'audit/ustock-full-sync.mjs'
+      - '.github/workflows/ustock-full-sync.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve source sitemap codes through public search API
+        run: node audit/ustock-full-sync.mjs
+      - name: Publish validated issuer names and codes
+        if: success()
+        run: |
+          git config user.name "napy-catalog-bot"
+          git config user.email "napy-catalog-bot@users.noreply.github.com"
+          git add data/ustock-full-catalog.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Add publicly verified full Npay issuer catalog"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ustock-full-catalog-report
+          path: ustock-full-sync/
+          retention-days: 7
