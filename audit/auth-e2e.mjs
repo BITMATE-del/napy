@@ -48,7 +48,7 @@ const memberUpper=separatePanel.text.match(/href="(\/ADMIN\/member\/[a-f0-9]{24}
 const upperDetail=await call(memberUpper,{headers:{Cookie:separateCookie}});check(upperDetail.status===200&&upperDetail.text.includes('삼성증권'),'dedicated admin member detail displays financial institution');
 const upperPassword=await call('/ADMIN/password',{headers:{Cookie:separateCookie}});check(upperPassword.status===200&&upperPassword.text.includes('관리자 비밀번호 변경'),'dedicated admin password change works');
 const importPage=await call('/ADMIN/reference-import',{headers:{Cookie:ac}});check(importPage.status===200&&importPage.text.includes('외부 종목 일괄 가져오기'),'external stock import admin page opens');
-const referenceCsv='종목코드,종목명,업종,구분,체결평균가,등락률,전체주문,기준일,출처URL\nIMP-ABC,수입종목알파,핀테크,일반,10,000원,+5%,7건,2026-12-17,https://example.com/info\nIMP-DEF,수입종목베타,산업,일반,2,000원,0%,2건,2026-12-17,https://example.com/info2'.replace(/\\n/g,'\n');
+const referenceCsv='종목코드,종목명,업종,구분,체결평균가,등락률,전체주문,기준일,출처URL\nIMP-ABC,수입종목알파,핀테크,일반,10000원,+5%,7건,2026-12-17,https://example.com/info\nIMP-DEF,수입종목베타,산업,일반,2000원,0%,2건,2026-12-17,https://example.com/info2'.replace(/\\n/g,'\n');
 const imported=await post('/ADMIN/reference-import',{_csrf:token,csv:referenceCsv},ac);check(imported.status===303&&imported.location==='/ADMIN/reference-import','CSV import adds two stocks');
 const market=await call('/stock/rank');check(market.status===200&&market.text.includes('수입종목알파')&&market.text.includes('수입종목베타'),'public stock rank includes admin imported records');
 const importedSearch=await call('/search?q='+encodeURIComponent('수입종목알파'));check(importedSearch.text.includes('IMP-ABC'),'global stock search resolves imported code');
