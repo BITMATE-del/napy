@@ -16,13 +16,13 @@ const geometry=await page.evaluate(()=>{const rect=selector=>{const r=document.q
 await page.evaluate(()=>window.scrollTo(0,650));await page.waitForTimeout(180);const sticky=await page.evaluate(()=>({header:document.querySelector('header.header')?.getBoundingClientRect().top,tabs:document.querySelector('.service-tabs')?.getBoundingClientRect().top}));console.log('IPO_STICKY',JSON.stringify(sticky));assert(Math.abs(sticky.header)<3,'Global header stays fixed while calendar scrolls');assert(sticky.tabs>=83&&sticky.tabs<=90,'IPO tabs stick immediately under header');await page.evaluate(()=>window.scrollTo(0,0));
 assert(await page.locator('.ipo-week-row').count()>=5,'Week-row grid has at least five weeks');
 assert(await page.locator('[data-filter-type]').count()===10,'Ten IPO stage filters render');
-assert(await page.locator('[data-calendar-date]').count()===25,'Five weekdays per week');
+assert(await page.locator('.ipo-week-days .ipo-day').count()===25,'Five passive date cells per week');
 let pill=page.locator('[data-filter-type="forecast"]');
 const bar=page.locator('.ipo-event[data-event-type="forecast"]').first();
 assert(await bar.count()>0,'Demand forecast bars render');
 await pill.click();assert(await bar.isHidden(),'Forecast filter hides matching event bars');
 await pill.click();assert(await bar.isVisible(),'Forecast filter restores matching bars');
-await page.locator('[data-calendar-date="2026-12-03"] time').click();assert(await page.locator('#ipo-day-selected').isVisible(),'Calendar day displays event list');
+assert(await page.locator('#ipo-day-selected').count()===0,'No oversized date-summary panel is rendered');
 await page.locator('.ipo-event').first().click();assert(await page.locator('#ipo-event-detail').isVisible(),'Event bar opens issuer detail dialog');
 assert((await page.locator('#ipo-event-name').textContent()).trim().length>0,'Event dialog displays issuer name');
 await page.locator('#ipo-event-close').click();assert(await page.locator('#ipo-event-detail').isHidden(),'Event dialog close works');
