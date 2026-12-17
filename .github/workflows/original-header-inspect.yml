@@ -1,0 +1,29 @@
+name: Inspect Original Header Visual Assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'audit/original-header-inspect.mjs'
+      - '.github/workflows/original-header-inspect.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - run: node audit/original-header-inspect.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: original-header-assets
+          path: header-reference-inspection/
