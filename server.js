@@ -131,7 +131,7 @@ function search(q){
  const found=term?companies.filter(x=>[x.name,x.code,x.englishName||''].some(v=>String(v).toLocaleLowerCase('ko-KR').includes(term))):[];
  return page('종목 검색',note+'<form class="sub-search-form" action="/search"><input name="q" value="'+escape(input)+'" placeholder="종목명·영문명·종목코드 검색"><button>검색</button></form>'+
  '<h2>검색 결과 '+found.length.toLocaleString('ko-KR')+'건</h2>'+(found.length>100?'<p class="sub-desc">검색 결과 중 100개를 먼저 표시합니다. 기업명을 더 구체적으로 입력해 주세요.</p>':'')+
- stockRows(found.slice(0,100)),'/stock/rank')
+ stockRows(found.slice(0,100).map(referenceCatalog.stock)),'/stock/rank')
 }
 function themes(){
  const all=allStocks(),groups=[...new Set(all.map(x=>x[2]))];
