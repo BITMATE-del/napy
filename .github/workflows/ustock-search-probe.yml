@@ -1,0 +1,25 @@
+name: Probe Public Stock Search
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'audit/ustock-search-probe.mjs'
+      - '.github/workflows/ustock-search-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  query:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node audit/ustock-search-probe.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ustock-search-probe
+          path: ustock-search-probe/
+          retention-days: 7
