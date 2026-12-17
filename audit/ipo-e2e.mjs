@@ -13,6 +13,7 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 let res=await page.goto('http://127.0.0.1:4319/service/ipo?year=2026&month=12',{waitUntil:'domcontentloaded'});
 assert(res.status()===200,'December calendar returns HTTP 200');
 const geometry=await page.evaluate(()=>{const rect=selector=>{const r=document.querySelector(selector)?.getBoundingClientRect();return r?{x:r.x,y:r.y,width:r.width}:null};return {calendar:rect(".ipo-calendar-left"),month:rect(".ipo-month-bar h2"),sidebar:rect(".ipo-current-side")}});console.log('CALENDAR_GEOMETRY',JSON.stringify(geometry));assert(geometry.calendar&&geometry.calendar.x>95&&geometry.calendar.x<150,'Calendar aligns to centered page width');assert(geometry.month&&geometry.month.y>225&&geometry.month.y<290,'Calendar month row matches reference vertical position');assert(geometry.sidebar&&geometry.sidebar.x>950&&geometry.sidebar.x<1050,'IPO sidebar aligns next to calendar');
+await page.evaluate(()=>window.scrollTo(0,650));await page.waitForTimeout(180);const sticky=await page.evaluate(()=>({header:document.querySelector('header.header')?.getBoundingClientRect().top,tabs:document.querySelector('.service-tabs')?.getBoundingClientRect().top}));console.log('IPO_STICKY',JSON.stringify(sticky));assert(Math.abs(sticky.header)<3,'Global header stays fixed while calendar scrolls');assert(sticky.tabs>=83&&sticky.tabs<=90,'IPO tabs stick immediately under header');await page.evaluate(()=>window.scrollTo(0,0));
 assert(await page.locator('.ipo-week-row').count()>=5,'Week-row grid has at least five weeks');
 assert(await page.locator('[data-filter-type]').count()===10,'Ten IPO stage filters render');
 assert(await page.locator('[data-calendar-date]').count()===25,'Five weekdays per week');
@@ -26,7 +27,7 @@ await page.locator('.ipo-event').first().click();assert(await page.locator('#ipo
 assert((await page.locator('#ipo-event-name').textContent()).trim().length>0,'Event dialog displays issuer name');
 await page.locator('#ipo-event-close').click();assert(await page.locator('#ipo-event-detail').isHidden(),'Event dialog close works');
 await page.locator('[data-side-tab="진행"]').click();assert(await page.getByText('현재 진행중인 청약이 없어요').isVisible(),'Ongoing tab displays correct empty state');
-await page.locator('[data-side-tab="예정"]').click();assert(await page.locator('.ipo-side-card').count()===7,'Upcoming tab renders seven issuer cards');
+await page.locator('[data-side-tab="예정"]').click();assert(await page.locator('.ipo-side-card').count()===5,'Upcoming tab renders first five issuer cards');await page.locator('[data-side-page="2"]').click();assert(await page.locator('.ipo-side-card').count()===2,'Second page renders two remaining issuer cards');await page.locator('[data-side-page="1"]').click();assert(await page.locator('.ipo-side-card').count()===5,'Pagination returns to first page');
 await page.locator('.ipo-side-card').first().click();assert(await page.locator('#ipo-event-detail').isVisible(),'Upcoming issuer card opens detail dialog');
 const href=await page.locator('#ipo-event-direct').getAttribute('href');assert(href.includes('/service/ipo/0259N0'),'Issuer detail link uses original verified security code');
 await page.locator('#ipo-event-direct').click();assert(page.url().includes('/service/ipo/0259N0'),'Issuer detail route navigates correctly');
