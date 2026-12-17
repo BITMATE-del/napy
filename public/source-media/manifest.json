@@ -1,7 +1,7 @@
 {
-  "capturedAt": "2026-12-17T04:51:13.539Z",
+  "capturedAt": "2026-12-17T05:29:04.721Z",
   "note": "Captured only from seven reviewed pages, not a comprehensive site crawl",
-  "count": 65,
+  "count": 64,
   "records": [
     {
       "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2023-01%2F2d2f17bd-097c-4011-931f-6c73c7b7b694.png&w=48&q=75",
@@ -16,16 +16,16 @@
       "bytes": 526
     },
     {
-      "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2023-12%2F694577d0-9b8c-40f3-94fa-8ae34891c1e4.png&w=48&q=75",
-      "original": "https://static.ustockplus.com/admin/2023-12/694577d0-9b8c-40f3-94fa-8ae34891c1e4.png",
-      "path": "/source-media/cfd345292fc972217d834b36.png",
-      "bytes": 380
-    },
-    {
       "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Flogo%2Fcompany%2F2768.png&w=32&q=75",
       "original": "https://static.ustockplus.com/logo/company/2768.png",
       "path": "/source-media/cc682f642e911eabda2b6efc.png",
       "bytes": 446
+    },
+    {
+      "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2023-12%2F694577d0-9b8c-40f3-94fa-8ae34891c1e4.png&w=48&q=75",
+      "original": "https://static.ustockplus.com/admin/2023-12/694577d0-9b8c-40f3-94fa-8ae34891c1e4.png",
+      "path": "/source-media/cfd345292fc972217d834b36.png",
+      "bytes": 380
     },
     {
       "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2026-09%2F2cf94e99-217b-4f29-97de-b2ff30c52e4a.png&w=32&q=75",
@@ -368,12 +368,6 @@
       "original": "https://ustock.naver.com/img/ico_ex.png",
       "path": "/source-media/6ae93e6c2577c089e83fe883.png",
       "bytes": 1879
-    },
-    {
-      "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2026-11%2F8729f193-26d9-4628-b199-677aee3b1cf6.jpg&w=32&q=75",
-      "original": "https://static.ustockplus.com/admin/2026-11/8729f193-26d9-4628-b199-677aee3b1cf6.jpg",
-      "path": "/source-media/a9e82f6f52392f31d760ff8c.jpg",
-      "bytes": 453
     },
     {
       "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Flogo%2Fcompany%2F70651.png&w=48&q=75",
