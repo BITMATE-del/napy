@@ -63,7 +63,7 @@ const ipoS=await call('/service/ipo');check(ipoS.text.includes('테스트 IPO �
 const allocation=await call('/ADMIN/allocations',{headers:{Cookie:ac}});check(allocation.status===200&&allocation.text.includes('tester123'),'admin allocations list members');
 const memberId=memberHref.match(/\/member\/([a-f0-9]{24})/)?.[1];check(!!memberId,'member identifier available for allocation');
 const holdUrl='/ADMIN/member/'+memberId+'/holdings';
-const formHold=await call(holdUrl,{headers:{Cookie:ac}});check(formHold.status===200&&formHold.text.includes('지급·예약·가격 처리'),'admin has holdings action form');
+const formHold=await call(holdUrl,{headers:{Cookie:ac}});check(formHold.status===200&&formHold.text.includes('종목 지급 및 단가 관리'),'admin has holdings action form');
 const sid=secUrl.split('/').at(-1);
 const submit=async(action,qty,price,reason)=>post(holdUrl+'/action',{_csrf:token,itemId:sid,action,qty:String(qty),price:String(price),reason},ac);
 const noReason=await post(holdUrl+'/action',{_csrf:token,itemId:sid,action:'RESERVE',qty:'1',price:'0'},ac);check(noReason.status===303,'admin can reserve stock without manually entering a reason');
