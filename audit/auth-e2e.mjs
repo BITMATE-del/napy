@@ -79,7 +79,7 @@ const avgChange=await submit('AVG',0,1500,'평균단가 정정기록');check(avg
 const recalled=await submit('RECALL',1,0,'지급 주식 일부 회수');check(recalled.status===303,'admin can recover one share');
 const cancel=await submit('CANCEL',2,0,'미확정 예약 철회');check(cancel.status===303,'admin can cancel remaining reserved shares');
 const oversell=await submit('SELL',1000,2000,'초과 매도 방지 검사');check(oversell.status===400,'cannot sell more than available shares');
-const pageHold=await call(holdUrl,{headers:{Cookie:ac}});check(pageHold.text.includes('1,500원')&&pageHold.text.includes('지급 주식 일부 회수'),'holdings and action history preserve manual basis correction');
+const pageHold=await call(holdUrl,{headers:{Cookie:ac}});check(pageHold.text.includes('1,500원')&&pageHold.text.includes('평균단가 조정'),'holdings and action history preserve manual basis correction');
 const memberHolding=await call('/account/holdings',{headers:{Cookie:memberRelogin.cookie}});check(memberHolding.status===200&&memberHolding.text.includes('테스트 IPO 종목'),'member sees own internal allocation and purchase records');
 const memberAdminS=await call('/ADMIN/securities',{headers:{Cookie:memberRelogin.cookie}});check(memberAdminS.status===403,'ordinary member denied security admin');
 const memberPost=await post('/ADMIN/securities/new',{_csrf:token,...stockForm,code:'OWN-BAD-T1'},memberRelogin.cookie);check(memberPost.status===403,'ordinary member cannot register securities using stolen csrf field');
