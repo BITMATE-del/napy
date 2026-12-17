@@ -1,0 +1,30 @@
+name: Inspect Public Stock Search API
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'audit/ustock-api-inspect.mjs'
+      - '.github/workflows/inspect-ustock-api.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Inspect public browser stock-search requests
+        run: node audit/ustock-api-inspect.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ustock-public-api-inspection
+          path: ustock-api-inspect/
+          retention-days: 7
