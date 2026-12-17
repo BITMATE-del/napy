@@ -7,7 +7,7 @@ on:
       - '.github/workflows/original-header-inspect.yml'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   inspect:
     runs-on: ubuntu-latest
@@ -22,6 +22,16 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - run: node audit/original-header-inspect.mjs
+      - name: Preserve reference logo SVG files
+        run: |
+          git config user.name "napy-reference-assets"
+          git config user.email "napy-reference-assets@users.noreply.github.com"
+          git add public/reference-brand/
+          if ! git diff --cached --quiet; then
+            git commit -m "Include original public SVG brand assets for temporary visual comparison"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
