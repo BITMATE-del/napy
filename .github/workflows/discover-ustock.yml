@@ -1,0 +1,32 @@
+name: Discover Public Stock Catalog
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'audit/ustock-discovery.mjs'
+      - '.github/workflows/discover-ustock.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Browser setup
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Discover public theme stock identifiers and network data
+        run: node audit/ustock-discovery.mjs
+      - name: Preserve findings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ustock-discovery
+          path: ustock-discovery/
+          if-no-files-found: warn
