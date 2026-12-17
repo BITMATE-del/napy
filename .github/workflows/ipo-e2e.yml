@@ -1,0 +1,35 @@
+name: IPO Calendar E2E
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sections.js'
+      - 'server.js'
+      - 'ipo-detail.js'
+      - 'audit/ipo-e2e.mjs'
+      - '.github/workflows/ipo-e2e.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calendar-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Test IPO calendar and issuer details
+        run: node audit/ipo-e2e.mjs
+      - name: Save test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipo-calendar-e2e
+          path: ipo-e2e-results.json
+          if-no-files-found: warn
