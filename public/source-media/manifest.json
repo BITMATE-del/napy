@@ -1,7 +1,7 @@
 {
-  "capturedAt": "2026-12-17T06:04:04.014Z",
+  "capturedAt": "2026-12-17T06:10:28.432Z",
   "note": "Captured only from seven reviewed pages, not a comprehensive site crawl",
-  "count": 65,
+  "count": 64,
   "records": [
     {
       "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2023-01%2F2d2f17bd-097c-4011-931f-6c73c7b7b694.png&w=48&q=75",
@@ -244,16 +244,22 @@
       "bytes": 413
     },
     {
+      "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Flogo%2Fcompany%2F624.png&w=48&q=75",
+      "original": "https://static.ustockplus.com/logo/company/624.png",
+      "path": "/source-media/fcd787067a0e8d392a40cd8f.png",
+      "bytes": 685
+    },
+    {
       "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Flogo%2Fcompany%2F106930.png&w=32&q=75",
       "original": "https://static.ustockplus.com/logo/company/106930.png",
       "path": "/source-media/acf32832a91c7d229b5a642c.png",
       "bytes": 472
     },
     {
-      "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2026-11%2F8729f193-26d9-4628-b199-677aee3b1cf6.jpg&w=32&q=75",
+      "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2026-11%2F8729f193-26d9-4628-b199-677aee3b1cf6.jpg&w=48&q=75",
       "original": "https://static.ustockplus.com/admin/2026-11/8729f193-26d9-4628-b199-677aee3b1cf6.jpg",
-      "path": "/source-media/a9e82f6f52392f31d760ff8c.jpg",
-      "bytes": 453
+      "path": "/source-media/19e62ab2cc657c5bb6783a28.jpg",
+      "bytes": 588
     },
     {
       "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Flogo%2Fcompany%2F454.png&w=32&q=75",
@@ -350,18 +356,6 @@
       "original": "https://static.ustockplus.com/logo/company/508.png",
       "path": "/source-media/4c03eb6d9d1e93a1466e411d.png",
       "bytes": 536
-    },
-    {
-      "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Flogo%2Fcompany%2F624.png&w=48&q=75",
-      "original": "https://static.ustockplus.com/logo/company/624.png",
-      "path": "/source-media/fcd787067a0e8d392a40cd8f.png",
-      "bytes": 685
-    },
-    {
-      "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2026-11%2F8729f193-26d9-4628-b199-677aee3b1cf6.jpg&w=48&q=75",
-      "original": "https://static.ustockplus.com/admin/2026-11/8729f193-26d9-4628-b199-677aee3b1cf6.jpg",
-      "path": "/source-media/19e62ab2cc657c5bb6783a28.jpg",
-      "bytes": 588
     },
     {
       "url": "https://ustock.naver.com/_next/image?url=https%3A%2F%2Fstatic.ustockplus.com%2Fadmin%2F2026-10%2Fb02d4d30-9a4b-4d53-a60f-4efecad29ea4.jpg&w=48&q=75",
