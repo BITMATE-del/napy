@@ -37,6 +37,14 @@ const afterEdit=await call(memberHref,{headers:{Cookie:ac}});check(afterEdit.tex
 const reset=await post(memberHref+'/reset',{_csrf:token},ac);check(reset.status===200&&reset.text.includes('임시 비밀번호'),'admin can issue temporary password');
 const oldPass=await post('/login',{username:'tester123',password:'abcdefgh'});check(oldPass.status===401,'original password invalidated after reset');
 const unauthorizedReset=await post(memberHref+'/reset',{_csrf:token},cookie);check([303,403].includes(unauthorizedReset.status),'normal member cannot use admin reset');
+const separateUnauthed=await call('/ADMIN');check(separateUnauthed.status===200&&separateUnauthed.text.includes('관리자 로그인')&&!separateUnauthed.text.includes('공모주 IPO 캘린더'),'uppercase /ADMIN shows isolated admin login without public navigation');
+const separateForbidden=await call('/ADMIN',{headers:{Cookie:cookie}});check([303,403].includes(separateForbidden.status),'ordinary member cannot use uppercase admin portal');
+const separateLogin=await post('/ADMIN/login',{username:'admin',password:env.ADMIN_BOOTSTRAP_PASSWORD});check(separateLogin.status===303&&separateLogin.location==='/ADMIN','uppercase administrator login redirects to dedicated page');
+const separateCookie=separateLogin.cookie;
+const separatePanel=await call('/ADMIN',{headers:{Cookie:separateCookie}});check(separatePanel.status===200&&separatePanel.text.includes('tester123')&&!separatePanel.text.includes('공모주 IPO 캘린더'),'uppercase administrator dashboard lists members in standalone layout');
+const memberUpper=separatePanel.text.match(/href="(\/ADMIN\/member\/[a-f0-9]{24})"/)?.[1];check(!!memberUpper,'dedicated admin member detail links preserve uppercase slug');
+const upperDetail=await call(memberUpper,{headers:{Cookie:separateCookie}});check(upperDetail.status===200&&upperDetail.text.includes('삼성증권'),'dedicated admin member detail displays financial institution');
+const upperPassword=await call('/ADMIN/password',{headers:{Cookie:separateCookie}});check(upperPassword.status===200&&upperPassword.text.includes('관리자 비밀번호 변경'),'dedicated admin password change works');
 const adminPassPage=await call('/admin/password',{headers:{Cookie:ac}});check(adminPassPage.status===200&&adminPassPage.text.includes('관리자 비밀번호 변경'),'administrator can access password-change form');
 const adminChange=await post('/admin/password',{_csrf:token,current:env.ADMIN_BOOTSTRAP_PASSWORD,next:'newadminpass123',confirm:'newadminpass123'},ac);check(adminChange.status===303,'administrator can change password without character-class constraints');
 const adminOld=await post('/login',{username:'admin',password:env.ADMIN_BOOTSTRAP_PASSWORD});check(adminOld.status===401,'former admin password is rejected');
