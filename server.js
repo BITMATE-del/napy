@@ -14,12 +14,12 @@ const layoutGeometryFix=`<style id="layout-geometry-fix-20261218">
 /* Consolidated geometry layer. Keep this last: prior comparison styles conflict. */
 html,body{width:100%;max-width:100%;overflow-x:clip}
 .header{height:80px!important;border-top:0!important;border-bottom:1px solid #eceef0!important}
-.header .header-main{height:79px!important;width:calc(100% - 48px)!important;max-width:none!important;margin:0 24px!important;padding:0!important;gap:0!important;display:flex!important;align-items:center!important}
+.header .header-main{height:79px!important;width:min(1400px,calc(100% - 48px))!important;max-width:1400px!important;margin:0 auto!important;padding:0!important;gap:0!important;display:flex!important;align-items:center!important}
 .header-main .brand-blank{height:24px!important;width:120px!important;min-width:120px!important;flex:0 0 120px!important;overflow:visible!important}
 .header-main .reference-logo-wordmark{height:22px!important;width:120px!important;object-fit:contain!important}
 .header-main .search-wrap{width:264px!important;min-width:264px!important;max-width:264px!important;flex:0 0 264px!important;margin:0 0 0 32px!important}
 .header-main .search-wrap input{height:40px!important;width:100%!important;padding:0 14px 0 43px!important;border-radius:5px!important;font-size:14px!important}
-.header-main>.nav{height:79px!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;flex:1 1 auto!important;min-width:0!important;margin:0 20px 0 28px!important;gap:clamp(14px,2vw,32px)!important}
+.header-main>.nav{height:79px!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;flex:1 1 auto!important;min-width:0!important;margin:0 20px 0 28px!important;gap:clamp(14px,1.5vw,30px)!important}
 .header-main>.nav a{font-size:14px!important;font-weight:650!important;letter-spacing:-.4px!important}
 .header-main>.auth-nav-placeholder{display:flex!important;align-items:center!important;min-height:20px!important;gap:8px!important;flex-shrink:0!important;padding-left:14px!important;border-left:1px solid #e6e9eb!important;margin:0!important}
 .header-main .reference-app-logo{width:34px!important;height:34px!important;flex:0 0 34px!important;margin:0 0 0 16px!important}
@@ -36,7 +36,7 @@ main.page .rank-switch{max-width:100%!important}
 main.page .firstfold,main.page .reference-news-layout{grid-template-columns:minmax(0,1.86fr) minmax(300px,1fr)!important;gap:clamp(26px,5vw,72px)!important}
 }
 @media(max-width:1100px){
-.header .header-main{width:calc(100% - 36px)!important;margin:0 18px!important}
+.header .header-main{width:calc(100% - 36px)!important;max-width:1400px!important;margin:0 auto!important}
 .header-main .search-wrap{margin-left:18px!important;width:220px!important;min-width:220px!important;flex-basis:220px!important}
 .header-main>.nav{gap:10px!important;margin-left:14px!important;margin-right:12px!important}
 .header-main>.nav a{font-size:11px!important}
@@ -49,7 +49,7 @@ main.page .firstfold,main.page .reference-news-layout{grid-template-columns:minm
 }
 @media(max-width:780px){
 .header{height:65px!important}
-.header .header-main{height:64px!important;width:calc(100% - 28px)!important;margin:0 14px!important}
+.header .header-main{height:64px!important;width:calc(100% - 28px)!important;margin:0 auto!important}
 .header-main .brand-blank{height:22px!important;width:96px!important;min-width:96px!important;flex-basis:96px!important;overflow:visible!important}
 .header-main .reference-logo-wordmark{height:19px!important;width:96px!important}
 .header-main .search-wrap{margin-left:10px!important}
