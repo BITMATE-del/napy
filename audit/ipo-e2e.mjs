@@ -20,7 +20,7 @@ const bar=page.locator('.ipo-event[data-event-type="forecast"]').first();
 assert(await bar.count()>0,'Demand forecast bars render');
 await pill.click();assert(await bar.isHidden(),'Forecast filter hides matching event bars');
 await pill.click();assert(await bar.isVisible(),'Forecast filter restores matching bars');
-await page.locator('[data-calendar-date="2026-12-03"]').click();assert(await page.locator('#ipo-day-selected').isVisible(),'Calendar day displays event list');
+await page.locator('[data-calendar-date="2026-12-03"] time').click();assert(await page.locator('#ipo-day-selected').isVisible(),'Calendar day displays event list');
 await page.locator('.ipo-event').first().click();assert(await page.locator('#ipo-event-detail').isVisible(),'Event bar opens issuer detail dialog');
 assert((await page.locator('#ipo-event-name').textContent()).trim().length>0,'Event dialog displays issuer name');
 await page.locator('#ipo-event-close').click();assert(await page.locator('#ipo-event-detail').isHidden(),'Event dialog close works');
