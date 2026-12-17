@@ -1,0 +1,6 @@
+import fs from 'node:fs/promises';
+const BASE='https://ustock.naver.com';
+const targets=['/robots.txt','/sitemap.xml','/sitemap/stock-sitemap.xml','/sitemap/page-sitemap.xml'];
+const results=[];await fs.mkdir('ustock-sitemap-results',{recursive:true});
+for(const pathname of targets){try{const res=await fetch(BASE+pathname,{signal:AbortSignal.timeout(30000),headers:{'Accept':'application/xml,text/plain;q=0.9,*/*;q=0.8'}});const txt=await res.text();const urls=[...txt.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1].replaceAll('&amp;','&'));let pageURLs=urls.filter(u=>u.includes('/stock/'));const codes=pageURLs.map(u=>u.replace(/\/$/,'').split('/').at(-1));const obj={pathname,status:res.status,contentType:res.headers.get('content-type'),bytes:txt.length,urlCount:urls.length,stockCount:pageURLs.length,first20:urls.slice(0,20),last10:urls.slice(-10),sample:txt.slice(0,1200)};results.push(obj);await fs.writeFile('ustock-sitemap-results/'+pathname.replaceAll('/','_')+'.txt',txt);console.log('RESOURCE',JSON.stringify(obj))}catch(e){results.push({pathname,error:e.message});console.log('ERROR',pathname,e.message)}}
+await fs.writeFile('ustock-sitemap-results/report.json',JSON.stringify(results,null,2));
