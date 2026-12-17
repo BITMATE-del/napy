@@ -38,7 +38,9 @@ const reset=await post(memberHref+'/reset',{_csrf:token},ac);check(reset.status=
 const oldPass=await post('/login',{username:'tester123',password:'abcdefgh'});check(oldPass.status===401,'original password invalidated after reset');
 const unauthorizedReset=await post(memberHref+'/reset',{_csrf:token},cookie);check([303,403].includes(unauthorizedReset.status),'normal member cannot use admin reset');
 const separateUnauthed=await call('/ADMIN');check(separateUnauthed.status===200&&separateUnauthed.text.includes('관리자 로그인')&&!separateUnauthed.text.includes('공모주 IPO 캘린더'),'uppercase /ADMIN shows isolated admin login without public navigation');
-const separateForbidden=await call('/ADMIN',{headers:{Cookie:cookie}});check([303,403].includes(separateForbidden.status),'ordinary member cannot use uppercase admin portal');
+const temporaryPassword=reset.text.match(/<code>([^<]+)<\/code>/)?.[1];check(!!temporaryPassword,'admin temporary password can be delivered exactly once');
+const memberRelogin=await post('/login',{username:'tester123',password:temporaryPassword});check(memberRelogin.status===303,'member logs in using temporary password');
+const separateForbidden=await call('/ADMIN',{headers:{Cookie:memberRelogin.cookie}});check(separateForbidden.status===403,'ordinary logged-in member cannot use uppercase admin portal');
 const separateLogin=await post('/ADMIN/login',{username:'admin',password:env.ADMIN_BOOTSTRAP_PASSWORD});check(separateLogin.status===303&&separateLogin.location==='/ADMIN','uppercase administrator login redirects to dedicated page');
 const separateCookie=separateLogin.cookie;
 const separatePanel=await call('/ADMIN',{headers:{Cookie:separateCookie}});check(separatePanel.status===200&&separatePanel.text.includes('tester123')&&!separatePanel.text.includes('공모주 IPO 캘린더'),'uppercase administrator dashboard lists members in standalone layout');
