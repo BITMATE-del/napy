@@ -1,0 +1,23 @@
+name: Verify Full Stock Catalog
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'reference-catalog.js'
+      - 'data/ustock-full-catalog.json'
+      - 'data/ustock-public-catalog.json'
+      - 'audit/catalog-smoke.cjs'
+      - '.github/workflows/catalog-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Validate public issuer catalog
+        run: node audit/catalog-smoke.cjs
