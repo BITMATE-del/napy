@@ -12,6 +12,7 @@ const page=await browser.newPage({viewport:{width:1440,height:900},locale:'ko-KR
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 let res=await page.goto('http://127.0.0.1:4319/service/ipo?year=2026&month=12',{waitUntil:'domcontentloaded'});
 assert(res.status()===200,'December calendar returns HTTP 200');
+const geometry=await page.evaluate(()=>{const rect=selector=>{const r=document.querySelector(selector)?.getBoundingClientRect();return r?{x:r.x,y:r.y,width:r.width}:null};return {calendar:rect(".ipo-calendar-left"),month:rect(".ipo-month-bar h2"),sidebar:rect(".ipo-current-side")}});console.log('CALENDAR_GEOMETRY',JSON.stringify(geometry));assert(geometry.calendar&&geometry.calendar.x>95&&geometry.calendar.x<150,'Calendar aligns to centered page width');assert(geometry.month&&geometry.month.y>225&&geometry.month.y<290,'Calendar month row matches reference vertical position');assert(geometry.sidebar&&geometry.sidebar.x>950&&geometry.sidebar.x<1050,'IPO sidebar aligns next to calendar');
 assert(await page.locator('.ipo-week-row').count()>=5,'Week-row grid has at least five weeks');
 assert(await page.locator('[data-filter-type]').count()===10,'Ten IPO stage filters render');
 assert(await page.locator('[data-calendar-date]').count()===25,'Five weekdays per week');
