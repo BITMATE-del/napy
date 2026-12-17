@@ -2,7 +2,7 @@ const crypto=require('node:crypto');
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomBytes(12).toString('hex'),ts=()=>new Date().toISOString();
 const TYPES={UNLISTED:'비상장',IPO:'공모주',PRE_IPO:'상장예정주'},STAGES={PREPARING:'상장준비',UPCOMING:'청약예정',OFFERING:'공모진행',LISTED:'상장완료'};
-const ACTIONS={GRANT:'지급',RESERVE:'예정주 예약',CONFIRM:'예약 확정·지급',CANCEL:'예약 취소',BUY:'매수 내역',SELL:'매도 내역',RECALL:'수량 회수',AVG:'평균단가 조정'};
+const ACTIONS={GRANT:'지급',RESERVE:'예정주 예약',CONFIRM:'예약 확정·지급',CANCEL:'예약 취소',BUY:'매수 내역',SELL:'매도 내역',RECALL:'수량 회수',AVG:'평균단가 조정',TRANSFER_OUT:'외부처리 확인 출고'};
 const store=db=>(db.securities??={items:[],events:[],audit:[]});
 const find=(db,key)=>store(db).items.find(x=>x.id===key||x.code===key);
 const fmt=x=>Number(x||0).toLocaleString('ko-KR',{maximumFractionDigits:4});
@@ -22,7 +22,7 @@ if(old){const before={...old};Object.assign(old,values);t.audit.unshift({at:ts()
 const item={id:uid(),created:ts(),...values};t.items.unshift(item);t.audit.unshift({at:ts(),actor:actor.username,action:'종목등록',target:code});return item}
 function position(db,userId,itemId){let qty=0,cost=0,reserved=0,profit=0,lastBuy=null,lastSell=null;const events=store(db).events.filter(x=>x.userId===userId&&x.itemId===itemId);for(const e of events){let q=e.qty,p=e.price;
 if(['GRANT','BUY'].includes(e.action)){qty+=q;cost+=q*p;if(e.action==='BUY')lastBuy=p}
-if(['SELL','RECALL'].includes(e.action)){const avg=qty?cost/qty:0;qty-=q;cost-=q*avg;if(e.action==='SELL'){profit+=q*(p-avg);lastSell=p}}
+if(['SELL','RECALL','TRANSFER_OUT'].includes(e.action)){const avg=qty?cost/qty:0;qty-=q;cost-=q*avg;if(e.action==='SELL'){profit+=q*(p-avg);lastSell=p}}
 if(e.action==='AVG')cost=qty*p;
 if(e.action==='RESERVE')reserved+=q;
 if(e.action==='CANCEL')reserved-=q;
