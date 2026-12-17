@@ -28,7 +28,7 @@ function answer(res,html,status=200){res.writeHead(status,{'Content-Type':'text/
 function textError(res,message,status=403){res.writeHead(status,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});res.end(message)}
 const isRoute=p=>['/register','/login','/logout','/account','/account/settings','/account/holdings','/account/transfer','/admin','/ADMIN','/ADMIN/reference-import'].includes(p)||p.startsWith('/admin/')||p.startsWith('/ADMIN/');
 function nav(req,db){let ctx;try{ctx=session(req,db||load())}catch{}
-return ctx?'<a href="/account">내 정보</a>'+(ctx.user.role==='admin'?'<a href="/ADMIN">관리자</a>':'')+'<form method="post" action="/logout"><input type="hidden" name="_csrf" value="'+csrf(ctx.token)+'"><button type="submit">로그아웃</button></form>':'<a href="/register">회원가입</a><span class="auth-nav-divider">|</span><a href="/login">로그인</a>'}
+return ctx?'<a href="/account">마이페이지</a>'+(ctx.user.role==='admin'?'<a href="/ADMIN">관리자</a>':'')+'<form method="post" action="/logout"><input type="hidden" name="_csrf" value="'+csrf(ctx.token)+'"><button type="submit">로그아웃</button></form>':'<a href="/register">회원가입</a><span class="auth-nav-divider">|</span><a href="/login">로그인</a>'}
 function decorate(html,req,db){return html.replace('<!--AUTH_LINKS-->',nav(req,db))}
 const field=(label,name,type='text',value='',hint='')=>'<label class="auth-field"><span>'+label+'</span><input required type="'+type+'" name="'+name+'" value="'+esc(value)+'" placeholder="'+esc(hint)+'"></label>';
 const brokerSelect=value=>'<label class="auth-field"><span>증권사</span><select name="broker" required><option value="">증권사를 선택하세요</option>'+BROKERS.map(x=>'<option value="'+x+'" '+(x===value?'selected':'')+'>'+x+'</option>').join('')+'</select></label>';
