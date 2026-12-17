@@ -1,3 +1,4 @@
+const referenceCatalog=require('./reference-catalog');
 const securities=require('./securities');
 const standaloneAdmin=require('./admin-shell');
 'use strict';
@@ -24,7 +25,7 @@ const cookie=(req,token,age)=>'napy_session='+token+'; Path=/; HttpOnly; SameSit
 function redirect(res,to,co){res.writeHead(303,{'Location':to,'Cache-Control':'no-store',...(co?{'Set-Cookie':co}:{})});res.end()}
 function answer(res,html,status=200){res.writeHead(status,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});res.end(html)}
 function textError(res,message,status=403){res.writeHead(status,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});res.end(message)}
-const isRoute=p=>['/register','/login','/logout','/account','/account/holdings','/admin','/ADMIN'].includes(p)||p.startsWith('/admin/')||p.startsWith('/ADMIN/');
+const isRoute=p=>['/register','/login','/logout','/account','/account/holdings','/admin','/ADMIN','/ADMIN/reference-import'].includes(p)||p.startsWith('/admin/')||p.startsWith('/ADMIN/');
 function nav(req,db){let ctx;try{ctx=session(req,db||load())}catch{}
 return ctx?'<a href="/account">내 정보</a>'+(ctx.user.role==='admin'?'<a href="/ADMIN">관리자</a>':'')+'<form method="post" action="/logout"><input type="hidden" name="_csrf" value="'+csrf(ctx.token)+'"><button type="submit">로그아웃</button></form>':'<a href="/register">회원가입</a><span class="auth-nav-divider">|</span><a href="/login">로그인</a>'}
 function decorate(html,req,db){return html.replace('<!--AUTH_LINKS-->',nav(req,db))}
@@ -53,22 +54,22 @@ return ''}
 function validProfile(f){const name=String(f.name||'').trim(),dob=String(f.dob||''),phone=String(f.phone||'').replace(/\D/g,''),account=String(f.account||'').replace(/\s/g,''),date=new Date(dob+'T00:00:00Z');return !!name&&name.length<=60&&/^\d{4}-\d{2}-\d{2}$/.test(dob)&&!isNaN(+date)&&date.toISOString().slice(0,10)===dob&&date<=Date.now()&&/^\d{9,12}$/.test(phone)&&BROKERS.includes(f.broker)&&/^[0-9-]{6,30}$/.test(account)}
 function sameOrigin(req){const fetchSite=req.headers['sec-fetch-site'];if(fetchSite&&fetchSite!=='same-origin'&&fetchSite!=='none')return false;const origin=req.headers.origin;if(!origin)return true;try{return new URL(origin).host===(req.headers['x-forwarded-host']||req.headers.host)}catch{return false}}
 const counts=new Map();function rate(req,name,limit,period){const id=name+'|'+String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0],now=Date.now(),arr=(counts.get(id)||[]).filter(x=>x>now-period);arr.push(now);counts.set(id,arr);return arr.length<=limit}
-function body(req){return new Promise((resolve,reject)=>{let value='',bytes=0;req.on('data',c=>{bytes+=c.length;if(bytes>16000){reject(Error('Too large'));req.destroy()}else value+=c.toString('utf8')});req.on('end',()=>resolve(Object.fromEntries(new URLSearchParams(value))));req.on('error',reject)})}
+function body(req,limit=16000){return new Promise((resolve,reject)=>{let value='',bytes=0;req.on('data',c=>{bytes+=c.length;if(bytes>limit){reject(Error('Too large'));req.destroy()}else value+=c.toString('utf8')});req.on('end',()=>resolve(Object.fromEntries(new URLSearchParams(value))));req.on('error',reject)})}
 async function handle(req,res,url,page){let db;try{db=load()}catch{return textError(res,'회원 저장소가 준비되지 않았습니다.',503)}
 const requestPath=url.pathname.replace(/\/$/,'')||'/',standalone=requestPath==='/ADMIN'||requestPath.startsWith('/ADMIN/'),p=standalone?'/admin'+requestPath.slice(6):requestPath;let ctx=session(req,db);
-const view=(title,contents,status=200)=>answer(res,standalone?standaloneAdmin.render(title,securities.css+contents,ctx?.user,ctx?.token,ctx?csrf(ctx.token):''):decorate(page(title,css+securities.css+contents,'/account'),req,db),status);
-if(req.method==='GET'||req.method==='HEAD'){let out,title;if(standalone&&!ctx&&(p==='/admin'||p==='/admin/login'))return view('관리자 로그인',adminLoginView());if(p==='/register'){title='회원가입';out=registerView()}else if(p==='/login'){title='로그인';out=loginView()}else if(p==='/account'){if(!ctx)return redirect(res,'/login');title='내 정보';out=profileView(ctx.user)}else if(p==='/account/holdings'){if(!ctx)return redirect(res,'/login');title='내 종목 배정내역';out=securities.mine(db,ctx.user)}else if(p==='/admin'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='회원관리';out=adminView(db,url)}else if(p==='/admin/securities'||p==='/admin/allocations'||p==='/admin/securities/new'||p.startsWith('/admin/securities/')||/^\/admin\/member\/[a-f0-9]{24}\/holdings$/.test(p)){
+const view=(title,contents,status=200)=>answer(res,standalone?standaloneAdmin.render(title,securities.css+referenceCatalog.css+contents,ctx?.user,ctx?.token,ctx?csrf(ctx.token):''):decorate(page(title,css+securities.css+contents,'/account'),req,db),status);
+if(req.method==='GET'||req.method==='HEAD'){let out,title;if(standalone&&!ctx&&(p==='/admin'||p==='/admin/login'))return view('관리자 로그인',adminLoginView());if(p==='/register'){title='회원가입';out=registerView()}else if(p==='/login'){title='로그인';out=loginView()}else if(p==='/account'){if(!ctx)return redirect(res,'/login');title='내 정보';out=profileView(ctx.user)}else if(p==='/account/holdings'){if(!ctx)return redirect(res,'/login');title='내 종목 배정내역';out=securities.mine(db,ctx.user)}else if(p==='/admin'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='회원관리';out=adminView(db,url)}else if(p==='/admin/reference-import'||p==='/admin/securities'||p==='/admin/allocations'||p==='/admin/securities/new'||p.startsWith('/admin/securities/')||/^\/admin\/member\/[a-f0-9]{24}\/holdings$/.test(p)){
 if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);
 if(p==='/admin/securities'){title='종목관리';out=securities.catalog(db)}
 else if(p==='/admin/securities/new'){title='새 종목 등록';out=securities.editor(db).replaceAll('__CSRF__',csrf(ctx.token))}
 else if(p.startsWith('/admin/securities/')){title='종목 수정';out=securities.editor(db,p.slice('/admin/securities/'.length));if(!out)return textError(res,'종목이 없습니다.',404);out=out.replaceAll('__CSRF__',csrf(ctx.token))}
-else if(p==='/admin/allocations'){title='회원별 지급관리';out=securities.allocationList(db)}
+else if(p==='/admin/allocations'){title='회원별 지급관리';out=securities.allocationList(db)}else if(p==='/admin/reference-import'){title='외부 종목 일괄등록';out=referenceCatalog.view(db).replaceAll('__CSRF__',csrf(ctx.token))}
 else{const mid=p.split('/')[3];title='회원별 종목관리';out=securities.memberPage(db,mid,csrf(ctx.token));if(!out)return textError(res,'회원이 없습니다.',404)}
 }else if(p==='/admin/password'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='비밀번호 변경';out=adminPasswordView(ctx)}else if(p.startsWith('/admin/member/')){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');const x=db.users.find(y=>y.id===p.split('/')[3]&&y.role==='member');if(!x)return textError(res,'회원이 없습니다.',404);title='회원 상세';out=detailView(x,ctx)}else return textError(res,'찾을 수 없는 페이지입니다.',404);return view(title,out)}
 if(req.method!=='POST')return textError(res,'허용되지 않은 요청입니다.',405);
 if(!sameOrigin(req))return textError(res,'잘못된 요청 출처입니다.',403);
 if(!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return textError(res,'지원하지 않는 입력입니다.',415);
-let form;try{form=await body(req)}catch{return textError(res,'입력 내용이 너무 깁니다.',413)}
+let form;try{form=await body(req,p==='/admin/reference-import'?800000:16000)}catch{return textError(res,'입력 내용이 너무 깁니다.',413)}
 // Re-read the persisted store after the asynchronous body finishes so concurrent requests do not overwrite another member's updates.
 try{db=load();ctx=session(req,db)}catch{return textError(res,'저장 정보를 다시 불러올 수 없습니다.',503)}
 const grant=(x,where)=>{const token=rnd(32);db.sessions=db.sessions.filter(s=>s.expires>Date.now());db.sessions.push({id:x.id,token:sha(token),expires:Date.now()+7*86400000});save(db);redirect(res,where,cookie(req,token,604800))};
@@ -79,6 +80,8 @@ if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');
 if(!checkCsrf(form,ctx))return textError(res,'요청 인증 실패',403);
 if(p==='/logout'){db.sessions=db.sessions.filter(x=>x.token!==sha(ctx.token));save(db);return redirect(res,'/',cookie(req,'',0))}
 if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);
+if(p==='/admin/reference-import'){if(!rate(req,'reference-import',5,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);
+try{referenceCatalog.ingest(db,String(form.csv||''),ctx.user);save(db);return redirect(res,'/ADMIN/reference-import')}catch(error){return view('외부 종목 일괄등록',referenceCatalog.view(db,error.message).replaceAll('__CSRF__',csrf(ctx.token)),400)}}
 const editSecurity=p.match(/^\/admin\/securities\/(new|[a-f0-9]{24})$/);
 if(editSecurity){if(!rate(req,'security-edit',120,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);
 try{const result=securities.upsert(db,form,ctx.user,editSecurity[1]==='new'?null:editSecurity[1]);save(db);return redirect(res,'/ADMIN/securities/'+result.id)}catch(err){if(err.status!==400)throw err;const id=editSecurity[1]==='new'?null:editSecurity[1];const body=securities.editor(db,id,err.message,form);return view('종목 관리',body?.replaceAll('__CSRF__',csrf(ctx.token))||'종목이 없습니다.',400)}}
