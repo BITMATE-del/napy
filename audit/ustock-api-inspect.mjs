@@ -5,7 +5,7 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const context=await browser.newContext({locale:'ko-KR',viewport:{width:1400,height:900}});
 const pg=await context.newPage(), calls=[],errors=[];
 pg.on('pageerror',e=>errors.push(e.message));
-pg.on('request',async r=>{if(!r.url().includes('/v2/stocks/search'))return;const h=await r.allHeaders();const safe={};for(const k of ['accept','accept-language','origin','referer','content-type','sec-fetch-site','sec-fetch-mode','user-agent'])if(h[k])safe[k]=h[k];calls.push({kind:'request',url:r.url(),method:r.method(),headerNames:Object.keys(h).sort(),safeHeaders:safe,postData:r.postData()?.slice(0,500)||null})});
+pg.on('request',async r=>{if(!r.url().includes('/v2/stocks/search'))return;const h=await r.allHeaders();const safe={};for(const k of ['accept','accept-language','origin','referer','content-type','sec-fetch-site','sec-fetch-mode','user-agent','x-app-device'])if(h[k])safe[k]=h[k];calls.push({kind:'request',url:r.url(),method:r.method(),headerNames:Object.keys(h).sort(),safeHeaders:safe,postData:r.postData()?.slice(0,500)||null})});
 pg.on('response',async r=>{if(!r.url().includes('/v2/stocks/search'))return;const item={kind:'response',url:r.url(),status:r.status(),type:r.headers()['content-type']};try{const data=await r.json();item.rootKeys=Object.keys(data||{});item.sample=JSON.stringify(data).slice(0,7000)}catch(e){item.error=e.message}calls.push(item)});
 const checks=[];
 for(const suffix of ['/robots.txt','/sitemap.xml','/sitemap_index.xml']){
