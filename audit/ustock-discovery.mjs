@@ -20,7 +20,7 @@ const page=await ctx.newPage();observe(page);
 try{
 const r=await page.goto(root+'/keyword/'+id,{waitUntil:'domcontentloaded',timeout:40000});
 await page.waitForTimeout(600);
-const records=await page.evaluate(()=>[...document.querySelectorAll('a[href*="/stock/"]')].map(a=>({url:new URL(a.href).pathname,name:(a.querySelector('strong')?.textContent||a.textContent||'').replace(/\s+/g,' ').trim().slice(0,130),text:(a.textContent||'').replace(/\s+/g,' ').trim().slice(0,180)})));
+const records=await page.evaluate(()=>[...document.querySelectorAll('a[href*="/stock/"]')].map(a=>({url:new URL(a.href).pathname,name:(a.querySelector('span.min-w-0')?.textContent||a.querySelector('strong')?.textContent||a.textContent||'').replace(/\s+/g,' ').trim().slice(0,130),text:(a.textContent||'').replace(/\s+/g,' ').trim().slice(0,180)})));
 let count=0;
 for(const x of records){
 const match=x.url.match(/^\/stock\/([A-Za-z0-9_-]+)$/);if(!match)continue;
@@ -51,4 +51,12 @@ await browser.close();
 const data=[...seen.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
 const result={time:new Date().toISOString(),source:root,themeCount:themes.length,uniqueStocks:data.length,companies:data,pages,traffic:[...new Map(traffic.map(x=>[x.method+' '+x.url,x])).values()],errors};
 await fs.writeFile('ustock-discovery/results.json',JSON.stringify(result,null,2));
+const dated=new Date().toISOString().slice(0,10);
+const publicRecords=data.map(x=>({code:x.code,name:x.name,category:x.categories.find(v=>!['일반종목','비통일주권'].includes(v))||x.categories[0]||'기타',categories:x.categories,market:x.categories.includes('일반종목')?'일반':x.categories.includes('비통일주권')?'거래 미지원':'미확인',price:'미제공',change:'미제공',orders:'미제공',asOf:dated,source:'Npay 비상장 공개 테마 종목',sourceUrl:x.url}));
+if(publicRecords.length>=100&&publicRecords.every(x=>/^[A-Z0-9_-]{3,32}$/.test(x.code)&&x.name.length>=2&&!/거래 미지원|인증 필요/.test(x.name))){
+ await fs.mkdir('data',{recursive:true});
+ await fs.writeFile('data/ustock-public-catalog.json',JSON.stringify(publicRecords,null,2)+'\n');
+ console.log('VERIFIED_DATASET',JSON.stringify({count:publicRecords.length,first:publicRecords.slice(0,4)}));
+}else{console.error('DATASET_REJECTED',publicRecords.length,publicRecords.slice(0,8));process.exitCode=1}
+
 console.log('RESULT',JSON.stringify({stocks:data.length,themePages:pages.length,traffic:result.traffic.slice(0,25),errors:errors.slice(0,5)}));
