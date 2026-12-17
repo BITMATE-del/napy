@@ -37,6 +37,10 @@ const afterEdit=await call(memberHref,{headers:{Cookie:ac}});check(afterEdit.tex
 const reset=await post(memberHref+'/reset',{_csrf:token},ac);check(reset.status===200&&reset.text.includes('임시 비밀번호'),'admin can issue temporary password');
 const oldPass=await post('/login',{username:'tester123',password:'abcdefgh'});check(oldPass.status===401,'original password invalidated after reset');
 const unauthorizedReset=await post(memberHref+'/reset',{_csrf:token},cookie);check([303,403].includes(unauthorizedReset.status),'normal member cannot use admin reset');
+const adminPassPage=await call('/admin/password',{headers:{Cookie:ac}});check(adminPassPage.status===200&&adminPassPage.text.includes('관리자 비밀번호 변경'),'administrator can access password-change form');
+const adminChange=await post('/admin/password',{_csrf:token,current:env.ADMIN_BOOTSTRAP_PASSWORD,next:'newadminpass123',confirm:'newadminpass123'},ac);check(adminChange.status===303,'administrator can change password without character-class constraints');
+const adminOld=await post('/login',{username:'admin',password:env.ADMIN_BOOTSTRAP_PASSWORD});check(adminOld.status===401,'former admin password is rejected');
+const adminNew=await post('/login',{username:'admin',password:'newadminpass123'});check(adminNew.status===303,'updated admin password signs in');
 const logout=await post('/logout',{_csrf:crypto.createHmac('sha256',env.AUTH_DATA_KEY).update('csrf|'+adminLogin.cookie.split('=')[1]).digest('hex')},ac);check(logout.status===303,'admin logout works');
 console.log('ALL PASSED',passed);
 }catch(err){console.error('AUTH_E2E_FAILED',err.message,'stderr',stderr.slice(-400));process.exitCode=1}finally{proc.kill();await rm(tmp,{recursive:true,force:true})}
