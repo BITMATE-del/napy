@@ -5,6 +5,7 @@ on:
     paths:
       - 'server.js'
       - 'auth.js'
+      - 'securities.js'
       - 'audit/auth-e2e.mjs'
       - '.github/workflows/auth-e2e.yml'
   workflow_dispatch:
