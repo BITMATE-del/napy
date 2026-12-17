@@ -20,7 +20,7 @@ const weak=await post('/register',{...data,password:'1234567',confirm:'1234567'}
 const mismatch=await post('/register',{...data,confirm:'abcdefgh2'});check(mismatch.status===400,'password confirmation is enforced');
 const broker=await post('/register',{...data,broker:'임의증권사'});check(broker.status===400,'broker must come from dropdown');
 const registration=await post('/register',data);check(registration.status===303&&registration.location==='/account'&&!!registration.cookie,'eight-character lowercase password registration succeeds');
-const cookie=registration.cookie;const prof=await call('/account',{headers:{Cookie:cookie}});check(prof.status===200&&prof.text.includes('tester123')&&prof.text.includes('1234-5678'),'member profile shows own account');
+const cookie=registration.cookie;const initialPage=await call('/account',{headers:{Cookie:cookie}});check(initialPage.status===200&&initialPage.text.includes('님의 보유 종목')&&initialPage.text.includes('입고/출고 내역'),'IPO-style member mypage renders on first login');const prof=await call('/account/settings',{headers:{Cookie:cookie}});check(prof.status===200&&prof.text.includes('tester123')&&prof.text.includes('1234-5678'),'member settings still show own account');
 const stored=await readFile(env.AUTH_DATA_PATH,'utf8');check(!stored.includes('tester123')&&!stored.includes('01012345678')&&!stored.includes('abcdefgh'),'persisted data encrypts private fields and password');
 const adminRedirect=await call('/admin',{headers:{Cookie:cookie}});check(adminRedirect.status===403,'normal member cannot open admin');
 const duplicate=await post('/register',data);check(duplicate.status===400,'duplicate username rejected');
@@ -89,6 +89,17 @@ const cancel=await submit('CANCEL',2,0,'미확정 예약 철회');check(cancel.s
 const oversell=await submit('SELL',1000,2000,'초과 매도 방지 검사');check(oversell.status===400,'cannot sell more than available shares');
 const pageHold=await call(holdUrl,{headers:{Cookie:ac}});check(pageHold.text.includes('1,500원')&&pageHold.text.includes('평균단가 조정'),'holdings and action history preserve manual basis correction');
 const memberHolding=await call('/account/holdings',{headers:{Cookie:memberRelogin.cookie}});check(memberHolding.status===200&&memberHolding.text.includes('테스트 IPO 종목'),'member sees own internal allocation and purchase records');
+const mypage=await call('/account',{headers:{Cookie:memberRelogin.cookie}});check(mypage.status===200&&mypage.text.includes('테스트 IPO 종목')&&mypage.text.includes('총 평가금액')&&mypage.text.includes('출고 신청 목록'),'member dashboard shows stock cards, portfolio summary and transfer list');
+const transferPage=await call('/account/transfer',{headers:{Cookie:memberRelogin.cookie}});check(transferPage.status===200&&transferPage.text.includes('내 계좌로 옮기기'),'transfer review request form renders');
+const transferCSRF=transferPage.text.match(/name="_csrf" value="([a-f0-9]{64})"/)?.[1];check(!!transferCSRF,'transfer request form has CSRF token');
+const transferSubmit=await post('/account/transfer',{_csrf:transferCSRF,itemId:sid,qty:'1'},memberRelogin.cookie);check(transferSubmit.status===303&&transferSubmit.location==='/account','member can submit internal transfer review request');
+const queue=await call('/ADMIN/transfers',{headers:{Cookie:ac}});check(queue.status===200&&queue.text.includes('OWN-IPO-T1')===false&&queue.text.includes('테스트 IPO 종목'),'admin sees member transfer requests');
+const requestHref=queue.text.match(/action="(\/ADMIN\/transfers\/[a-f0-9]{24})"/)?.[1];check(!!requestHref,'admin request review action exists');
+const reviewing=await post(requestHref,{_csrf:token,status:'REVIEWING'},ac);check(reviewing.status===303,'admin can set transfer request to reviewing');
+const stillPending=await call('/account',{headers:{Cookie:memberRelogin.cookie}});check(stillPending.text.includes('검토중'),'member sees updated request status');
+const completeWithoutProof=await post(requestHref,{_csrf:token,status:'COMPLETED'},ac);check(completeWithoutProof.status===400,'request cannot be marked externally completed without evidence confirmation');
+const rejectRequest=await post(requestHref,{_csrf:token,status:'REJECTED'},ac);check(rejectRequest.status===303,'admin can reject member request');
+const afterReject=await call('/account',{headers:{Cookie:memberRelogin.cookie}});check(afterReject.text.includes('반려'),'member sees rejected request status');
 const memberAdminS=await call('/ADMIN/securities',{headers:{Cookie:memberRelogin.cookie}});check(memberAdminS.status===403,'ordinary member denied security admin');
 const memberPost=await post('/ADMIN/securities/new',{_csrf:token,...stockForm,code:'OWN-BAD-T1'},memberRelogin.cookie);check(memberPost.status===403,'ordinary member cannot register securities using stolen csrf field');
 const adminPassPage=await call('/admin/password',{headers:{Cookie:ac}});check(adminPassPage.status===200&&adminPassPage.text.includes('관리자 비밀번호 변경'),'administrator can access password-change form');
