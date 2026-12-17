@@ -11,8 +11,18 @@ function render(code, item) {
   const underwriters = Array.isArray(item.underwriters) ? item.underwriters.join(', ') : item.underwriters;
   const source = sourceUrl(item.sourceUrl), filing = sourceUrl(item.filingUrl);
   const observed = formattedAt(item.sourceObservedAt || item.observedAt || item.updatedAt);
-  const sourceName = source?.includes('ustock.naver.com') ? 'Npay 비상장' : source?.includes('kind.krx.co.kr') ? '한국거래소 KIND' : source?.includes('dart.fss.or.kr') ? 'DART 전자공시' : '공개 자료';
-  const sourceNote = sourceName + (observed ? ' · 자료 확인 ' + observed : '') + (item.stale ? ' · 갱신이 지연되어 마지막 확인 자료를 표시합니다. 최신 원문을 확인해 주세요.' : '');
+  const sourceNames = {'ustock.naver.com':'Npay 비상장','www.38.co.kr':'38커뮤니케이션','kind.krx.co.kr':'한국거래소 KIND','dart.fss.or.kr':'DART 전자공시'};
+  const displayedFields = ['company','intro','subscriptionStart','subscriptionEnd','listingDate','refundDate','paymentDate','allocationDate','filingDate','forecastStart','forecastEnd','institutionalCompetition','commitmentPercent','offeringPrice','marketCap','revenue','netIncome','offeredShares','listedShares','lockupPercent','floatPercent','priceMin','priceMax','expectedMarketCap','underwriters','securitiesFirmCompetitionRates','competitionUpdatedAt'];
+  const usedSources = new Map();
+  for (const field of displayedFields) {
+    const evidence = item.provenance?.[field], link = sourceUrl(evidence?.sourceUrl);
+    if (item[field] == null || !link) continue;
+    const host = new URL(link).hostname;
+    if (!usedSources.has(host)) usedSources.set(host,{name:sourceNames[host],url:link});
+  }
+  if (!usedSources.size && source) usedSources.set(new URL(source).hostname,{name:sourceNames[new URL(source).hostname],url:source});
+  const sourceLinks = [...usedSources.values()].map(entry => '<a href="' + esc(entry.url) + '" target="_blank" rel="noopener noreferrer">' + esc(entry.name || '공개 자료') + ' ↗</a>').join(' · ');
+  const sourceNote = '자료 출처: ' + (sourceLinks || '공개 자료') + (observed ? ' · 자료 확인 ' + esc(observed) : '') + (item.stale ? ' · 갱신이 지연되어 마지막 확인 자료를 표시합니다. 최신 원문을 확인해 주세요.' : '');
   const brokers = Array.isArray(item.securitiesFirmCompetitionRates) ? item.securitiesFirmCompetitionRates : [];
   const brokerTable = brokers.length ? '<section class="ipo-company-section"><h2>증권사별 청약 정보</h2><div style="overflow:auto"><table class="subtable"><thead><tr><th>증권사</th><th>배정주식수</th><th>균등배정 예상 수량</th><th>비례경쟁률</th></tr></thead><tbody>' + brokers.map(broker => '<tr><td>' + esc(broker.name) + '</td><td>' + esc(number(broker.allocatedShares,'주')) + '</td><td>' + esc(number(broker.equalAllocationPerPerson,'주')) + '</td><td>' + esc(number(broker.proportionalCompetition,' : 1')) + '</td></tr>').join('') + '</tbody></table></div>' + (formattedAt(item.competitionUpdatedAt) ? '<p class="ipo-company-source">경쟁률 기준 ' + esc(formattedAt(item.competitionUpdatedAt)) + '</p>' : '') + '</section>' : '';
   const content = '<div class="ipo-company-page"><nav class="ipo-company-breadcrumb"><a href="/service/ipo">공모주 IPO 캘린더 ›</a></nav><header class="ipo-company-header"><span>공모주 일정</span><h1>' + esc(item.company) + '</h1><p>' + esc(item.intro || '청약 일정과 공모 조건을 확인하세요.') + '</p></header><div class="ipo-company-grid"><main>'
@@ -28,7 +38,7 @@ function render(code, item) {
       ['매출액',number(item.revenue,'원',true)],['순이익',number(item.netIncome,'원',true)],['공모주식수',number(item.offeredShares,'주')],['상장주식수',number(item.listedShares,'주')],
       ['보호예수비율',number(item.lockupPercent,'%')],['유통가능비율',number(item.floatPercent,'%')],['희망공모가',hopePrice],['추정 시가총액 (희망기준)',number(item.expectedMarketCap,'원')],['청약증권사',underwriters]
     ])
-    + brokerTable + '<p class="ipo-company-alert">공개 공모주 정보는 변경되거나 지연될 수 있습니다. 청약 전에는 공식 증권신고서 및 주관 증권사의 최신 안내를 확인해 주세요.</p><p class="ipo-company-source">' + esc(sourceNote) + '</p></main><aside class="ipo-company-side"><h3>공모주 정보</h3><p>청약 일정과 공모 조건은 기업 및 주관 증권사 사정에 따라 변경될 수 있습니다. 원문에서 최신 내용을 확인하세요.</p>'
+    + brokerTable + '<p class="ipo-company-alert">공개 공모주 정보는 변경되거나 지연될 수 있습니다. 청약 전에는 공식 증권신고서 및 주관 증권사의 최신 안내를 확인해 주세요.</p><p class="ipo-company-source">' + sourceNote + '</p></main><aside class="ipo-company-side"><h3>공모주 정보</h3><p>청약 일정과 공모 조건은 기업 및 주관 증권사 사정에 따라 변경될 수 있습니다. 원문에서 최신 내용을 확인하세요.</p>'
     + (source ? '<a href="' + esc(source) + '" target="_blank" rel="noopener noreferrer">자료 원문 확인하기 ↗</a>' : '')
     + '<a href="' + esc(filing || 'https://dart.fss.or.kr/') + '" target="_blank" rel="noopener noreferrer">공식 전자공시 확인하기 ↗</a><a href="/service/ipo">IPO 캘린더로 돌아가기</a></aside></div></div>';
   return {title:item.company + ' 공모주 일정',body:css + content.replace('</main>',(item.conflicts?.length?'<p class="ipo-company-alert">자료 제공처마다 일부 수치가 다르게 표시됩니다. 공모 조건은 증권신고서 원문을 함께 확인해 주세요.</p>':'')+'</main>')};

@@ -128,3 +128,15 @@ test('each collection has a fixed thirty-detail request budget', async () => {
   assert.equal(count, 30);
   assert.ok(result.coverage.detailsRemaining > 0);
 });
+
+test('a sitemap rate limit immediately stops collection and preserves Retry-After for the scheduler', async () => {
+  const visits = [];
+  const rateLimited = Object.assign(new Error('HTTP 429'), { httpStatus: 429, retryAfterMs: 1800000, code: 'blocked' });
+  await assert.rejects(() => collectNaver({ now: '2026-12-18T00:00:00Z', getText: async requested => {
+    visits.push(requested);
+    if (requested.endsWith('/service/ipo')) return html(captured.index);
+    if (requested.endsWith('ipo-sitemap.xml')) throw rateLimited;
+    assert.fail('a rate-limited source must not receive more detail requests');
+  } }), caught => caught === rateLimited && caught.retryAfterMs === 1800000);
+  assert.equal(visits.length, 2);
+});

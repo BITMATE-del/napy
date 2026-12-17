@@ -263,7 +263,10 @@ async function collectNaver({ getText, now = new Date(), state = {} }) {
   let sitemapCheckedAt = state.sitemapCheckedAt || null;
   if (!sitemapCheckedAt || nowMs - Date.parse(sitemapCheckedAt) >= 6 * HOUR) {
     try { sitemapCodes = parseNaverSitemap(await getText(SITEMAP_URL)); sitemapCheckedAt = new Date(nowMs).toISOString(); }
-    catch (e) { warnings.push('공개 IPO 사이트맵: ' + text(e.message, 160)); }
+    catch (e) {
+      if (e.httpStatus === 429 || e.retryAfterMs || e.code === 'blocked' || e.code === 'SOURCE_BLOCKED') throw e;
+      warnings.push('공개 IPO 사이트맵: ' + text(e.message, 160));
+    }
   }
   // The public IPO sitemap contains current subscriptions/recent listings. These
   // get hourly detail checks; older/preliminary companies rotate every six hours.

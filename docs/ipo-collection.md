@@ -38,6 +38,12 @@ Fresh populated facts are preferred to missing values. Fresh candidates then use
 
 Normal empty RSS is ok_empty. Changed schemas, malformed dates, blocked pages, network failures and HTTP failures have separate statuses. A source batch is validated before replacing its observations; bad data cannot erase the last good records. Retained start/end pairs are validated after partial corrections. HTTP 429/Retry-After stops detail collection and controls the next attempt. Other failures back off from 15 minutes, or one hour for access blocks, up to six hours. Requests are sequential, rate limited per host, bounded in size/time and limited to fixed source hosts. Cross-host redirects are rejected.
 
+### Verification notes — 2026-12-18, Asia/Seoul
+
+The published DART URL, `https://dart.fss.or.kr/api/todayRSS.xml`, returned a valid empty RSS document during the initial public-source check. A later verification returned HTTP 503 with `upstream connect error or disconnect/reset before headers` for both Node fetch and Python urllib using the same collector identity. The robots URL also returned that 503. This is an observed upstream connection failure, not evidence of an invalid RSS parser or a Node-only TLS/redirect bug. The source remains on automatic retry and must not be described as successfully collecting current disclosures until its last-success status confirms recovery. No cookies, proxy changes or alternate restricted paths are used to recover it.
+
+Source disagreement is retained without inventing a conversion. In the verification samples, Npay's `공모주식수` and 38's `총공모주식수` differ for JNTG, Destin Power and MDS Korea. The 38 values explicitly include the sum of newly issued and existing shares being offered, so the difference cannot be resolved merely by treating one field as new shares and the other as total shares. Keep both source values, observation times and the conflict flag until an authoritative correction is available. A reported precision difference in a commitment ratio is also retained rather than silently rounded into agreement.
+
 Field observation time, value-change time and collection success time are distinct. Records whose material dates/prices are older than the freshness threshold are marked stale; pages show the last confirmation time. Storage failure is visible independently of collection success. Sources with partial detail coverage report counts/warnings so a successful list fetch does not masquerade as complete detail coverage.
 
 ## Operator view and internal endpoints
