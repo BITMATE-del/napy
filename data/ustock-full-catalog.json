@@ -1551,6 +1551,22 @@
     "sourceUrl": "https://ustock.naver.com/stock/440140"
   },
   {
+    "code": "0013S0",
+    "name": "닷",
+    "englishName": "",
+    "category": "기타",
+    "categories": [],
+    "market": "전문",
+    "stockType": "UNKNOWN",
+    "logoUrl": null,
+    "price": "미제공",
+    "change": "미제공",
+    "orders": "미제공",
+    "asOf": "2026-12-17T06:05:35.571Z",
+    "source": "Npay 비상장 공개 종목 상세페이지",
+    "sourceUrl": "https://ustock.naver.com/stock/0013S0"
+  },
+  {
     "code": "426920",
     "name": "당근마켓",
     "englishName": "Danggeun Market Inc.",
