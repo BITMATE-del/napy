@@ -6,6 +6,8 @@ on:
       - 'audit/visual-compare.mjs'
       - 'audit/download-assets.mjs'
       - 'server.js'
+      - 'sections.js'
+      - 'ipo-detail.js'
       - 'notices.js'
       - 'public/index.html'
       - 'audit/publish-assets.mjs'
