@@ -1,0 +1,5 @@
+node_modules/
+ipo-e2e-results.json
+npm-debug.log*
+.env
+.env.local

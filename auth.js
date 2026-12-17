@@ -2,6 +2,8 @@ const memberPage=require('./member-mypage');
 const referenceCatalog=require('./reference-catalog');
 const securities=require('./securities');
 const standaloneAdmin=require('./admin-shell');
+const ipoEngine=require('./ipo-engine');
+const ipoAdmin=require('./ipo-admin');
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const FILE=process.env.AUTH_DATA_PATH||'/data/members.json.aes';
@@ -66,7 +68,7 @@ else if(p==='/admin/securities/new'){title='새 종목 등록';out=securities.ed
 else if(p.startsWith('/admin/securities/')){title='종목 수정';out=securities.editor(db,p.slice('/admin/securities/'.length));if(!out)return textError(res,'종목이 없습니다.',404);out=out.replaceAll('__CSRF__',csrf(ctx.token))}
 else if(p==='/admin/allocations'){title='회원별 지급관리';out=securities.allocationList(db)}else if(p==='/admin/reference-import'){title='외부 종목 일괄등록';out=referenceCatalog.view(db).replaceAll('__CSRF__',csrf(ctx.token))}
 else{const mid=p.split('/')[3];title='회원별 종목관리';out=securities.memberPage(db,mid,csrf(ctx.token));if(!out)return textError(res,'회원이 없습니다.',404)}
-}else if(p==='/admin/password'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='비밀번호 변경';out=adminPasswordView(ctx)}else if(p.startsWith('/admin/member/')){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');const x=db.users.find(y=>y.id===p.split('/')[3]&&y.role==='member');if(!x)return textError(res,'회원이 없습니다.',404);title='회원 상세';out=detailView(x,ctx)}else return textError(res,'찾을 수 없는 페이지입니다.',404);return view(title,out)}
+}else if(p==='/admin/ipo'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='IPO 정보 수집';out=ipoAdmin.render(ipoEngine.diagnostics())}else if(p==='/admin/password'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='비밀번호 변경';out=adminPasswordView(ctx)}else if(p.startsWith('/admin/member/')){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');const x=db.users.find(y=>y.id===p.split('/')[3]&&y.role==='member');if(!x)return textError(res,'회원이 없습니다.',404);title='회원 상세';out=detailView(x,ctx)}else return textError(res,'찾을 수 없는 페이지입니다.',404);return view(title,out)}
 if(req.method!=='POST')return textError(res,'허용되지 않은 요청입니다.',405);
 if(!sameOrigin(req))return textError(res,'잘못된 요청 출처입니다.',403);
 if(!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return textError(res,'지원하지 않는 입력입니다.',415);

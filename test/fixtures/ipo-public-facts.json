@@ -1,0 +1,226 @@
+{
+  "capturedAt": "2026-12-18T05:50:00+09:00",
+  "sourceUrls": [
+    "https://ustock.naver.com/service/ipo",
+    "https://ustock.naver.com/service/ipo/273940",
+    "https://ustock.naver.com/service/ipo/0159M0"
+  ],
+  "index": {
+    "popularStocks": {
+      "ipoPopularStocks": [
+        {
+          "stockCode": "458860",
+          "stockName": "무신사",
+          "logoUrl": "https://static.ustockplus.com/admin/2023-12/694577d0-9b8c-40f3-94fa-8ae34891c1e4.png",
+          "isRegistered": true,
+          "hasSellBoard": true,
+          "currentPrice": 20700,
+          "changeRate": 0.98,
+          "lastTradedAt": "2026-12-17T18:47:53+09:00"
+        }
+      ],
+      "updatedAt": "2026-12-18T05:50:01+09:00"
+    },
+    "newlyListedStocks": [
+      {
+        "changeRateFromLowestPrice": 83.33,
+        "ustockLowestPrice": 6000,
+        "high52wPrice": 16500,
+        "finalOfferPrice": 11000,
+        "code": "345290",
+        "name": "영광와이케이엠씨",
+        "logoUrl": "https://static.ustockplus.com/admin/2024-10/0c63d081-282c-4c06-8711-f584a9b9d75f.png",
+        "keywords": [],
+        "listingAt": "2026-11-16"
+      },
+      {
+        "changeRateFromLowestPrice": 430.91,
+        "ustockLowestPrice": 2750,
+        "high52wPrice": 28700,
+        "finalOfferPrice": 14600,
+        "code": "266690",
+        "name": "넵코어스",
+        "logoUrl": "https://static.ustockplus.com/admin/2023-02/25286deb-ff39-4153-b084-eb5319a6f780.png",
+        "keywords": [
+          "항공/우주"
+        ],
+        "listingAt": "2026-09-30"
+      }
+    ],
+    "readyToIpoStocks": {
+      "readyToIpoStocks": [
+        {
+          "stockCode": "389940",
+          "stockName": "메를로랩",
+          "logoUrl": "https://static.ustockplus.com/logo/company/624.png",
+          "hasSellBoard": true,
+          "isRegistered": false,
+          "ipoState": "EXAMINATION_REQUESTED",
+          "ipoDate": "2026-12-10",
+          "currentPrice": null,
+          "changeRate": null
+        },
+        {
+          "stockCode": "0084N0",
+          "stockName": "인스페이스",
+          "logoUrl": "https://static.ustockplus.com/logo/company/106930.png",
+          "hasSellBoard": false,
+          "isRegistered": false,
+          "ipoState": "EXAMINATION_REQUESTED",
+          "ipoDate": "2026-11-20",
+          "currentPrice": null,
+          "changeRate": null
+        }
+      ],
+      "updatedAt": "2026-12-18T05:30:00+09:00"
+    },
+    "ipoNews": [],
+    "upcomingStocks": {
+      "beingIPOList": [],
+      "toBeIPOList": [
+        {
+          "offeringStartAt": "2027-01-11",
+          "logoUrl": null,
+          "stockCode": "0259N0",
+          "stockName": "비엔케이제4호기업인수목적",
+          "isAvail": null,
+          "hasSellBoard": false,
+          "minExpectedOfferPrice": 2000,
+          "maxExpectedOfferPrice": 2000,
+          "finalOfferPrice": null,
+          "instCompetitiveness": null,
+          "ipoDetailState": "TO_BE_OFFER_SUBSCRIPTION"
+        },
+        {
+          "offeringStartAt": "2027-01-13",
+          "logoUrl": "https://static.ustockplus.com/admin/2026-10/31fd89e1-a72c-4027-8119-795befc7f782.jpg",
+          "stockCode": "450550",
+          "stockName": "제이앤티지",
+          "isAvail": true,
+          "hasSellBoard": false,
+          "minExpectedOfferPrice": 21000,
+          "maxExpectedOfferPrice": 26000,
+          "finalOfferPrice": null,
+          "instCompetitiveness": null,
+          "ipoDetailState": "TO_BE_OFFER_SUBSCRIPTION"
+        }
+      ]
+    }
+  },
+  "details": {
+    "273940": {
+      "ipoDetail": {
+        "name": "데스틴파워",
+        "ipoDetailState": "TO_BE_LISTED",
+        "isAvail": false,
+        "subscriptionAndListedInformation": {
+          "securitiesFirmCompetitionRates": [
+            {
+              "securitiesFirmName": "한국투자증권",
+              "numberOfDistributedShares": 500000,
+              "equalityDistributionNumberPerPerson": 7.9023896826,
+              "proportionalDistributionRatio": 81.8
+            }
+          ],
+          "offerSubscriptionStartDate": "2026-12-11",
+          "offerSubscriptionEndDate": "2026-12-14",
+          "listingDate": "2026-12-22",
+          "baseTime": "2026-12-14T17:04:45+09:00",
+          "sellBoardCount": 0
+        },
+        "demandForecastResponse": {
+          "demandForecastStartDate": "2026-12-02",
+          "demandForecastEndDate": "2026-12-08",
+          "instCompetitiveness": 217.02,
+          "lockUpPromiseRatio": 1.85,
+          "finalOfferPrice": 6000,
+          "offerPriceBasedMarketCap": 87356550000
+        },
+        "ipoInformation": {
+          "totalSales": null,
+          "netProfit": null,
+          "numberOfIpoShares": 2200000,
+          "numberOfListedStockShare": 14559425,
+          "lockupRatio": 60.75,
+          "floatShareRatio": 39.25,
+          "minExpectedOfferPrice": 8000,
+          "maxExpectedOfferPrice": 11000,
+          "expectedOfferPriceBasedMarketCap": 116475400000,
+          "securitiesFirmNames": [
+            "한국투자증권"
+          ],
+          "registrationStatementUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261028000434",
+          "irBookUrl": ""
+        },
+        "stockCode": "273940",
+        "logoUrl": null,
+        "description": "",
+        "keywords": [],
+        "totalAmountFromAvailToYesterday": 0,
+        "ipoInfo": {
+          "state": "TO_BE_LISTED",
+          "startDate": null,
+          "endDate": null,
+          "listingDate": "2026-12-22"
+        }
+      }
+    },
+    "0159M0": {
+      "ipoDetail": {
+        "name": "엠디에스코리아",
+        "ipoDetailState": "TO_BE_LISTED",
+        "isAvail": false,
+        "subscriptionAndListedInformation": {
+          "securitiesFirmCompetitionRates": [
+            {
+              "securitiesFirmName": "미래에셋증권",
+              "numberOfDistributedShares": 562500,
+              "equalityDistributionNumberPerPerson": 1.6632563751,
+              "proportionalDistributionRatio": 3591.5
+            }
+          ],
+          "offerSubscriptionStartDate": "2026-12-14",
+          "offerSubscriptionEndDate": "2026-12-15",
+          "listingDate": "2026-12-23",
+          "baseTime": "2026-12-15T17:24:27+09:00",
+          "sellBoardCount": 0
+        },
+        "demandForecastResponse": {
+          "demandForecastStartDate": "2026-12-03",
+          "demandForecastEndDate": "2026-12-09",
+          "instCompetitiveness": 879.92,
+          "lockUpPromiseRatio": 1.1,
+          "finalOfferPrice": 11500,
+          "offerPriceBasedMarketCap": null
+        },
+        "ipoInformation": {
+          "totalSales": null,
+          "netProfit": null,
+          "numberOfIpoShares": 2450000,
+          "numberOfListedStockShare": 7273500,
+          "lockupRatio": 68.16,
+          "floatShareRatio": 31.84,
+          "minExpectedOfferPrice": 9500,
+          "maxExpectedOfferPrice": 11500,
+          "expectedOfferPriceBasedMarketCap": 69098250000,
+          "securitiesFirmNames": [
+            "미래에셋증권"
+          ],
+          "registrationStatementUrl": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261117000221",
+          "irBookUrl": ""
+        },
+        "stockCode": "0159M0",
+        "logoUrl": null,
+        "description": "",
+        "keywords": [],
+        "totalAmountFromAvailToYesterday": 0,
+        "ipoInfo": {
+          "state": "TO_BE_LISTED",
+          "startDate": null,
+          "endDate": null,
+          "listingDate": "2026-12-23"
+        }
+      }
+    }
+  }
+}
