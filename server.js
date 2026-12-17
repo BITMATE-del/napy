@@ -1,3 +1,4 @@
+const ipoDetail=require('./ipo-detail');
 const notices=require('./notices');
 const introduction=require('./introduction');
 const sections=require('./sections');
@@ -116,6 +117,7 @@ let p=u.pathname.replace(/\/$/,'')||'/';let html=null;
 if(p==='/')html=homePage();
 else if(p==='/stock/rank')html=rank(u.searchParams);
 else if(p==='/service/ipo') {const tab=u.searchParams.get('selectedTab')||'';const v=tab==='FAQ'||tab==='OFFER_SUBSCRIPTION'?sections.ipoTrade(u):sections.calendar(u);html=page(v.title,v.body,p,tab)}
+else if(p.startsWith('/service/ipo/')){const v=ipoDetail.render(decodeURIComponent(p.slice('/service/ipo/'.length)));if(v)html=page(v.title,v.body,'/service/ipo')}
 else if(p==='/search')html=search(u.searchParams.get('q')||'');
 else if(p.startsWith('/stock/')){const id=decodeURIComponent(p.slice(7));const aliases={"DEMO-D":"389930","DEMO-B":"408480","DEMO-C":"341650","DEMO-F":"458860","DEMO-E":"419350","DEMO-A":"350920","DEMO-G":"416920","DEMO-H":"323530","DEMO-J":"238930"};const item=stocks.find(x=>x[1]===(aliases[id]||id));if(item){const v=sections.stock(item,u);html=page(v.title,v.body,'/stock/rank')}}
 else if(p==='/themes')html=themes();
