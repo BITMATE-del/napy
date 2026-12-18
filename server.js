@@ -249,6 +249,15 @@ function ipo(){return page('공모주 일정',note+'<div class="sub-tabs"><a cla
 function detail(id){let s=allStocks().find(x=>x[1]===id);if(!s)return null;return page(s[0],'<div class="detail-header"><div class="detail-icon">'+escape(s[0].slice(0,1))+'</div><div><strong>'+escape(s[0])+'</strong><div class="detail-meta">'+s[1]+' · '+s[2]+' · '+s[3]+'</div></div></div>'+note+'<div class="detail-nav"><a href="#overview">종목 정보</a><a href="#chart">시세·차트</a><a href="#finance">재무정보</a><a href="#talk">토론</a></div><div class="detail-grid"><div><section class="info-panel" id="overview"><h2>기업 개요</h2><p>기업 개요 및 공시 데이터 연동 전입니다.</p></section><section class="info-panel" id="chart"><h2>시세·차트</h2><div class="fake-chart">실시간 시세 데이터 연동 전</div></section><section class="info-panel" id="finance"><h2>재무정보</h2><p>공식 기업 재무자료가 등록되지 않았습니다.</p></section></div><aside><section class="info-panel"><h2>종목 정보</h2><p>예상시총: '+s[4]+'</p><p>전체주문: '+s[5]+'</p><p>투자자 구분: '+s[3]+'</p></section><section class="info-panel" id="talk"><h2>종목 토론</h2><p>토론 데이터 연동 전</p></section></aside></div>','/stock/rank')}
 
 const legibilityPass=`<style id="legibility-20261218">
+/* Single loaded variable font across original and recreated page components. */
+html,body,body :is(main,header,footer,nav,section,article,aside,div,p,span,small,strong,b,a,button,input,select,textarea,table,thead,tbody,tr,th,td,h1,h2,h3,h4,dt,dd,label){
+  font-family:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif!important;
+}
+body{font-weight:400!important;letter-spacing:-.025em!important;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+body :is(button,input,select,textarea){font-weight:inherit;letter-spacing:inherit!important}
+body :is(.ranking .stockname,.news-copy strong,.ipo-entry-card strong,.reference-hot-card strong){letter-spacing:-.035em!important}
+body :is(.ipo-user-card-title strong,.sub-title,.sectop h2,.ipo-head h2){letter-spacing:-.04em!important}
+
 @media(min-width:781px){
 body .sectop h2{font-size:23px!important;font-weight:780!important}
 body .sectop time{font-size:13px!important;color:#818b94!important}
