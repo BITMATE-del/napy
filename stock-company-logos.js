@@ -57,7 +57,7 @@ function logoFromPublicPage(html,company=''){
  }
  return null;
 }
-function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}){
+function createStore({filename=FILE,imageDir=IMAGES,transport=createTransport(),now=Date.now}={}){
  let loaded=false,records=new Map(),inflight=new Map(),binaryJobs=new Map(),timer=null;
  function load(){if(loaded)return;loaded=true;try{const v=JSON.parse(fs.readFileSync(filename,'utf8'));if(v.version===1&&v.records)records=new Map(Object.entries(v.records).filter(([code,item])=>CODE.test(code)&&item&&typeof item==='object'))}catch(e){if(e.code!=='ENOENT')console.warn('[stock-logos] read failed',e.message)}}
  function persist(){try{fs.mkdirSync(path.dirname(filename),{recursive:true});const target=filename+'.'+process.pid+'.tmp';fs.writeFileSync(target,JSON.stringify({version:1,records:Object.fromEntries([...records].slice(-4000))}),{mode:0o600});fs.renameSync(target,filename);return true}catch(e){console.warn('[stock-logos] save failed',e.message);return false}}
@@ -74,8 +74,8 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
   if(!OWN_CODE.test(code))throw Error('종목코드가 올바르지 않습니다.');
   const type=validateUpload(bytes,mime);
   const digest=crypto.createHash('sha256').update(bytes).digest('hex'),local='local:'+digest;
-  fs.mkdirSync(IMAGES,{recursive:true});
-  const filename=path.join(IMAGES,code+'-'+crypto.createHash('sha256').update(local).digest('hex').slice(0,18)+'.'+type.ext);
+  fs.mkdirSync(imageDir,{recursive:true});
+  const filename=path.join(imageDir,code+'-'+crypto.createHash('sha256').update(local).digest('hex').slice(0,18)+'.'+type.ext);
   const tmp=filename+'.'+process.pid+'.tmp';
   fs.writeFileSync(tmp,bytes,{mode:0o600});fs.renameSync(tmp,filename);
   records.set(code,{name:String(name||''),url:local,source:'upload',updatedAt:new Date(now()).toISOString(),checkedAt:now()});
@@ -99,7 +99,7 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
   const digest=crypto.createHash('sha256').update(url).digest('hex').slice(0,18);
   const stem=String(code).toUpperCase()+'-'+digest;
   for(const ext of ['png','jpg','webp','gif']){
-   const filepath=path.join(IMAGES,stem+'.'+ext);
+   const filepath=path.join(imageDir,stem+'.'+ext);
    if(fs.existsSync(filepath))return {path:filepath,mime:{png:'image/png',jpg:'image/jpeg',webp:'image/webp',gif:'image/gif'}[ext]};
   }
   return null;
@@ -123,8 +123,8 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
    try{while(true){const {done,value}=await reader.read();if(done)break;bytes+=value.byteLength;if(bytes>800000)throw Error('Logo image too large');parts.push(Buffer.from(value))}}finally{reader.releaseLock()}
    const buffer=Buffer.concat(parts),kind=identify(buffer);
    if(!kind)throw Error('Logo image type is not permitted');
-   fs.mkdirSync(IMAGES,{recursive:true});
-   const filename=path.join(IMAGES,code+'-'+crypto.createHash('sha256').update(url).digest('hex').slice(0,18)+'.'+kind.ext);
+   fs.mkdirSync(imageDir,{recursive:true});
+   const filename=path.join(imageDir,code+'-'+crypto.createHash('sha256').update(url).digest('hex').slice(0,18)+'.'+kind.ext);
    const temp=filename+'.'+process.pid+'.tmp';
    fs.writeFileSync(temp,buffer,{mode:0o600});fs.renameSync(temp,filename);
    return {path:filename,mime:kind.mime};
