@@ -5,8 +5,8 @@ const fs=require('node:fs'),path=require('node:path');
 const {createTransport}=require('./ipo-http');
 const FILENAME=process.env.STOCK_FACTS_PATH||'/data/stock-facts.json';
 const SOURCE='https://ustock.naver.com';
-const MAX_STOCKS=250;
-const TTL=12*3600000,FAIL_TTL=60*60000;
+const MAX_STOCKS=4000;
+const TTL=48*3600000,FAIL_TTL=6*3600000;
 const VALID_CODE=/^[A-Z0-9]{6}$/;
 const htmlDecode=s=>String(s||'').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([a-f0-9]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'");
 const plain=s=>htmlDecode(String(s||'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ')).trim();
@@ -154,14 +154,16 @@ function createStore({filename=FILENAME,transport=createTransport(),now=Date.now
  function read(){if(loaded)return;loaded=true;try{const x=JSON.parse(fs.readFileSync(filename,'utf8'));for(const [k,v] of Object.entries(x.records||{}))if(VALID_CODE.test(k))cache.set(k,v)}catch(e){if(e.code!=='ENOENT')console.warn('[stock-facts] read failed:',e.message)}}
  function persist(){try{fs.mkdirSync(path.dirname(filename),{recursive:true});const temp=filename+'.'+process.pid+'.tmp';const rows=[...cache.entries()].sort((a,b)=>b[1].checkedAt-a[1].checkedAt).slice(0,MAX_STOCKS);fs.writeFileSync(temp,JSON.stringify({version:1,records:Object.fromEntries(rows)}),{mode:0o600});fs.renameSync(temp,filename)}catch(e){console.warn('[stock-facts] persist failed:',e.message)}}
  function peek(code){read();return cache.get(String(code).toUpperCase())||null}
+ function summary(){read();const list=[...cache.values()];return {cached:list.length,withFinancials:list.filter(v=>v.data?.annual?.length||v.data?.balance?.length).length,withNews:list.filter(v=>v.data?.news?.length).length,withCompanyFacts:list.filter(v=>v.data?.companyFacts&&Object.keys(v.data.companyFacts).length).length,unavailable:list.filter(v=>v.status==='source_unavailable').length,lastAttemptAt:list.length?new Date(Math.max(...list.map(x=>x.checkedAt||0))).toISOString():null}}
+ function recent(){read();return [...cache.entries()].map(([code,row])=>({code,status:row.status,checkedAt:row.checkedAt,annual:row.data?.annual?.length||0,balance:row.data?.balance?.length||0,news:row.data?.news?.length||0})).sort((a,b)=>b.checkedAt-a.checkedAt).slice(0,40)}
  async function get(code,name){code=String(code||'').toUpperCase();if(!VALID_CODE.test(code))return {available:false,status:'invalid_code'};read();const prior=cache.get(code);
  if(prior&&now()-prior.checkedAt<(prior.available?TTL:FAIL_TTL))return prior;
  if(inflight.has(code))return inflight.get(code);
  const job=(async()=>{let result;try{const response=await transport.get(SOURCE+'/stock/'+code+'?selectedTab=invest_info');const data=parsePublicStock(response.text,code,name);result={available:data.verified,status:data.status,data,checkedAt:now()}}catch(e){result={available:!!prior?.data?.verified,status:prior?.data?.verified?'stale_source_unavailable':'source_unavailable',reason:String(e.message||e).slice(0,130),checkedAt:now(),data:prior?.data||null,stale:!!prior?.data?.verified}}cache.set(code,result);persist();return result})();
  inflight.set(code,job);try{return await job}finally{inflight.delete(code)}
  }
- return {get,peek};
+ return {get,peek,summary,recent};
 }
 let singleton;
 const current=()=>singleton||(singleton=createStore());
-module.exports={parsePublicStock,tableFor,matrix,createStore,get:(code,name)=>current().get(code,name),peek:code=>current().peek(code)};
+module.exports={parsePublicStock,tableFor,matrix,createStore,get:(code,name)=>current().get(code,name),peek:code=>current().peek(code),summary:()=>current().summary(),recent:()=>current().recent()};
