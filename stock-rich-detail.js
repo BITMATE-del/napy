@@ -17,7 +17,7 @@ function render(stock,u,ipoRecord,snapshot={}){
  const source=href(item?.sourceUrl);
  const filing=href(item?.filingUrl);
  const sourceLabel=source?'공개 기업정보 출처 확인':'공개 종목 정보';
- const head='<div class="rich-stock-top"><div><h1>'+esc(name)+'</h1><div class="rich-stock-muted">'+esc(category)+(market?' · '+esc(market):'')+' · 종목코드 '+esc(code)+'</div></div><div class="rich-stock-status"><strong>'+esc(empty(stock?.[6]))+'</strong><small>'+ (stock?.[6]&&stock[6]!=='미제공'?'공개 참고가격':'체결평균가 정보 없음') +'</small></div></div>';
+ const head='<div class="rich-stock-top"><div><h1>'+esc(name)+'</h1><div class="rich-stock-muted">'+esc(category)+(market?' · '+esc(market):'')+' · 종목코드 '+esc(code)+' <a class="rich-price-link" href="/stock/'+encodeURIComponent(code)+'?selectedTab=price">시세정보 ›</a></div></div><div class="rich-stock-status"><strong>'+esc(empty(stock?.[6]))+'</strong><small>'+ (stock?.[6]&&stock[6]!=='미제공'?'공개 참고가격':'체결평균가 정보 없음') +'</small></div></div>';
  const topTabs='<nav class="rich-stock-tabs" aria-label="종목 상세 탭">'+nav.map(([key,title])=>'<a href="/stock/'+encodeURIComponent(code)+'?selectedTab='+key+'" class="'+(tab===key?'active':'')+'">'+title+'</a>').join('')+'</nav>';
  const pills=['뉴스/공시','실적','재무','기업개요','주식현황','IPO정보'].map((t,i)=>'<a href="#rich-panel-'+i+'">'+t+'</a>').join('');
  const same=x=>x?.code===code||(x?.company&&x.company.replace(/\s/g,'')===name.replace(/\s/g,''));
@@ -42,7 +42,7 @@ function render(stock,u,ipoRecord,snapshot={}){
  const ipoContent='<div class="rich-stock-columns"><div>'+ipoSection+'</div>'+summary+'</div>';
  const content=tab==='discussion'?discussion:tab==='ipo'?ipoContent:investment;
  const style=`<style id="rich-stock-detail-20261218">
-.rich-stock-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:0 0 24px}.rich-stock-top h1{font-size:26px;font-weight:730;letter-spacing:-.65px;margin:0 0 8px}.rich-stock-muted{font-size:13px;color:#89939b}.rich-stock-status{text-align:right}.rich-stock-status strong{display:block;font-size:19px}.rich-stock-status small{font-size:12px;color:#a1a8af;display:block;margin-top:7px}
+.rich-stock-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:0 0 24px}.rich-stock-top h1{font-size:26px;font-weight:730;letter-spacing:-.65px;margin:0 0 8px}.rich-stock-muted{font-size:13px;color:#89939b}.rich-price-link{color:#178b70;margin-left:12px;font-size:12px;text-decoration:none}.rich-stock-status{text-align:right}.rich-stock-status strong{display:block;font-size:19px}.rich-stock-status small{font-size:12px;color:#a1a8af;display:block;margin-top:7px}
 .rich-stock-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #e4e6e9;margin:0 0 0}.rich-stock-tabs a{text-align:center;text-decoration:none;border-bottom:2px solid transparent;color:#77818b;font-size:17px;font-weight:560;padding:18px 8px}.rich-stock-tabs a.active{color:#151b22;border-color:#171e25;font-weight:700}
 .rich-stock-subtabs{display:flex;gap:9px;align-items:center;border-bottom:1px solid #edf0f2;padding:19px 0}.rich-stock-subtabs>*{background:#f6f7f8;border-radius:20px;padding:7px 15px;font-size:13px;color:#747c85;font-weight:500}.rich-stock-subtabs>strong{background:#323b44;color:white}
 .rich-stock-pills{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0}.rich-stock-pills a{background:#f5f6f7;border-radius:16px;padding:7px 12px;color:#65707a;font-size:12px;text-decoration:none}
