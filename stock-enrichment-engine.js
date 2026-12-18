@@ -40,7 +40,8 @@ function makeEngine({catalog,finance=facts,market=null,filename=FILE,now=Date.no
    if(checkTime&&now()-checkTime<ttl)continue;
    list.push({...x,score:(hasData?1:0),last:checkTime,failures:record.failures||0});
   }
-  list.sort((a,b)=>a.score-b.score||a.last-b.last||a.failures-b.failures||a.code.localeCompare(b.code));
+  const priority=['458860','389930','408480','341650','350920','419350'];
+  list.sort((a,b)=>{const pa=priority.indexOf(a.code),pb=priority.indexOf(b.code);if(pa>=0||pb>=0)return (pa<0?999:pa)-(pb<0?999:pb);return a.score-b.score||a.last-b.last||a.failures-b.failures||a.code.localeCompare(b.code)});
   return {catalogCount:unique.size,items:list};
  }
  function status(){
