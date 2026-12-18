@@ -168,7 +168,7 @@ body{font-size:14px;font-weight:450;letter-spacing:-.34px;-webkit-font-smoothing
 .ranking .coin img{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important}
 .ranking .ipo-mini-badge{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:10px;font-weight:650;background:#f5f5f5;color:#a0a5aa;padding:3px 6px;border-radius:10px;line-height:13px}
 </style><style id="theme-reference-visual-20261218">
-#themes{margin-top:30px;margin-bottom:75px}
+#themes{width:100%;max-width:712px;margin-top:30px;margin-bottom:75px}
 #themes .sectop{margin-bottom:24px}
 #themes .sectop h2{font-size:21px;font-weight:680;letter-spacing:-.035em}
 #themes .theme-feature{overflow:hidden;border-radius:9px;background:#fafbfc;border:1px solid #f1f2f3;box-shadow:0 2px 8px rgba(23,32,38,.018)}
@@ -240,7 +240,7 @@ function renderTheme(){
  list.slice(0,5).forEach(d=>{const a=document.createElement('a');a.href='/stock/'+encodeURIComponent(d.code);a.className='theme-company';a.textContent=d.name;grid.appendChild(a)});
  if(!list.length){const p=document.createElement('span');p.className='theme-no-data';p.textContent='현재 확인 가능한 분류 종목이 없습니다.';grid.appendChild(p)}
  const more=$('#theme-more');more.href=theme==='비상장주식'||theme==='비통일주권'?'/themes':'/themes/'+encodeURIComponent(theme);
- more.textContent=(list.length?('+'+Math.max(0,list.length-5)+'개 종목 보기'):'전체 종목 보기')+' ›';
+ more.textContent=list.length>5?('+'+(list.length-5)+'개 더보기 ›'):'전체 종목 보기 ›';
 }
 function openDetail(d){chosen=d;$('#d-title').textContent=d.name;$('#d-price').textContent=d.price?d.price.toLocaleString('ko-KR')+'원':'시세 미제공';$('#favorite').textContent=fav.includes(d.code)?'관심종목 삭제':'관심종목 추가';$('#detail').showModal()}
 $('#close-detail').onclick=()=>$('#detail').close();$('#favorite').onclick=()=>{if(!chosen)return;fav=fav.includes(chosen.code)?fav.filter(k=>k!==chosen.code):[...fav,chosen.code];try{localStorage.setItem('napy-fav',JSON.stringify(fav))}catch{}$('#favorite').textContent=fav.includes(chosen.code)?'관심종목 삭제':'관심종목 추가'};
