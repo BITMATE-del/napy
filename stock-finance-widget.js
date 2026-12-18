@@ -12,9 +12,9 @@ function render(code){
 .rich-finance-table tbody th{font-weight:580;color:#58626d}
 .rich-finance-table tbody td{font-weight:570;color:#28333d}
 .rich-finance-bar-series{display:flex;align-items:flex-end;gap:12px;max-width:100%;height:135px;overflow:hidden;padding:14px 10px 0;border-bottom:1px solid #cad2d8}
-.rich-finance-bar-group{height:100%;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.rich-finance-bar-group{position:relative;height:100%;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
 .rich-finance-bar{display:block;min-height:1px;width:min(32px,80%);border-radius:3px 3px 0 0;background:#d65058}
-.rich-finance-bar-group time{margin-top:7px;font-size:11px;color:#81909c;position:absolute;transform:translateY(16px)}
+.rich-finance-bar-group time{font-size:11px;color:#81909c;position:absolute;bottom:-22px;left:0;right:0;text-align:center}
 .rich-finance-bar-series+div{margin-top:27px}
 @media(max-width:780px){.rich-finance-table th,.rich-finance-table td{font-size:11px;padding:10px 7px}.rich-finance-snapshot{padding-top:8px}}
 </style>`;
