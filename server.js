@@ -155,7 +155,7 @@ function catalogRows(){
  const records=stockEngine.list({limit:100,page:1});
  return records;
 }
-function allStocks(){try{return referenceCatalog.all(auth.load()).map(referenceCatalog.stock)}catch{return stocks.slice()}}
+function allStocks(){try{reconcileStockCatalog();return stockEngine.all().map(referenceCatalog.stock)}catch(e){console.warn('[stock-catalog] fallback',e.message);try{return referenceCatalog.all(auth.load()).map(referenceCatalog.stock)}catch{return stocks.slice()}}}
 const nav=[['/','홈'],['/stock/rank','종목 순위'],['/service/ipo','공모주 IPO 캘린더'],['/news','주요 뉴스'],['/reports','전문가 리포트'],['/themes','테마별 종목'],['/discussion','토론']];
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const urlCode=s=>encodeURIComponent(s);
@@ -381,26 +381,17 @@ function publicCatalog(query){
  const limit=Math.min(100,Math.max(1,Number(query.get('limit'))||30));
  const requested=Number(query.get('page'));const pageNumber=Number.isInteger(requested)&&requested>0?requested:1;
  reconcileStockCatalog();
- let data;try{data=referenceCatalog.all(auth.load())}catch{data=referenceCatalog.all({})}
- const baseStockCount=data.length;
  const ipoMode=category==='공모주'||String(query.get('type')||'').toLowerCase()==='ipo';
  const includeIpo=ipoMode||query.get('includeIpo')==='1';
- const seen=new Set(data.map(x=>x.code).filter(Boolean));
- const ipoRows=[];
- if(includeIpo){
-  for(const x of ipoEngine.snapshot(3000).records||[]){
-   const code=String(x.code||'').toUpperCase(),name=String(x.company||'').trim();
-   if(!/^[A-Z0-9]{6}$/.test(code)||!name)continue;
-   ipoRows.push({code,name,category:'공모주',market:'IPO',price:'미제공',change:'미제공',orders:'미제공',asOf:x.observedAt||x.updatedAt||null,sourceUrl:x.sourceUrl||null,detailUrl:'/service/ipo/'+encodeURIComponent(code)});
-   if(!ipoMode&&!seen.has(code)){data.push(ipoRows[ipoRows.length-1]);seen.add(code)}
-  }
- }
- if(ipoMode)data=ipoRows;
+ const baseStockCount=stockEngine.all().length;
+ let data=stockEngine.all({includeIpoOnly:includeIpo});
+ if(ipoMode)data=data.filter(x=>x.sourcesAvailable.includes('ipo'));
+ const ipoRows=includeIpo?data.filter(x=>x.sourcesAvailable.includes('ipo')):[];
  if(q)data=data.filter(x=>[x.name,x.code,x.englishName||''].some(v=>String(v||'').normalize('NFKC').toLocaleLowerCase('ko-KR').includes(q)));
  if(!ipoMode&&category&&category!=='전체'&&category!=='비상장주식')data=data.filter(x=>x.category===category||(Array.isArray(x.categories)&&x.categories.includes(category)));
  if(sort==='name')data=data.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko'));
  const count=data.length,pages=Math.max(1,Math.ceil(count/limit)),currentPage=Math.min(pageNumber,pages);
- const items=data.slice((currentPage-1)*limit,currentPage*limit).map(x=>({name:x.name,code:x.code,englishName:x.englishName||null,category:x.category||'미분류',market:x.market||'미확인',price:x.price||'미제공',change:x.change||'미제공',sourceUrl:x.sourceUrl||null,sourceUpdatedAt:x.asOf||null,detailUrl:x.detailUrl||'/stock/'+encodeURIComponent(x.code)}));
+ const items=data.slice((currentPage-1)*limit,currentPage*limit).map(x=>({name:x.name,code:x.code,englishName:x.englishName||null,category:x.category||'미분류',market:x.market||'미확인',price:x.price||'미제공',change:x.change||'미제공',sourceUrl:x.sourceUrl||null,sourceUpdatedAt:x.asOf||null,detailUrl:ipoMode||x.sourcesAvailable.length===1&&x.sourcesAvailable[0]==='ipo'?'/service/ipo/'+encodeURIComponent(x.code):'/stock/'+encodeURIComponent(x.code)}));
  return {count,pages,page:currentPage,limit,category:category||'전체',items,baseStockCount,ipoRecordCount:includeIpo?ipoRows.length:0,asOf:'저장된 공개자료 기준',live:false};
 }
 function unifiedSearch(q,limit=30){
@@ -414,10 +405,13 @@ function unifiedSearch(q,limit=30){
   const n=name.toLocaleLowerCase('ko-KR'),c=code.toLocaleLowerCase('ko-KR');
   all.push({name,code,url,kind,score:n===term||c===term?0:n.startsWith(term)||c.startsWith(term)?1:2});
  };
+ reconcileStockCatalog();
  let db=null;try{db=auth.load()}catch{}
- try{for(const x of referenceCatalog.all(db||{}))add(x.name,x.code,'/stock/'+encodeURIComponent(x.code),'비상장',x.englishName||'')}catch{}
+ for(const x of stockEngine.all({includeIpoOnly:true})){
+  const isIpoOnly=x.sourcesAvailable.every(src=>src==='ipo');
+  add(x.name,x.code,isIpoOnly?'/service/ipo/'+encodeURIComponent(x.code):'/stock/'+encodeURIComponent(x.code),isIpoOnly?'공모주':'비상장',x.englishName||'');
+ }
  if(db)for(const x of db.securities?.items||[]){if(x.visibility==='PUBLISHED')add(x.name,x.code,'/offerings/'+encodeURIComponent(x.code),'등록 종목')}
- for(const x of ipoEngine.snapshot(3000).records||[])add(x.company,x.code||x.id,'/service/ipo/'+encodeURIComponent(x.code||x.id),'공모주');
  all.sort((a,b)=>a.score-b.score||a.name.localeCompare(b.name,'ko'));
  return {items:all.slice(0,Math.min(100,Math.max(1,Number(limit)||30))).map(({name,code,url,kind})=>({name,code,url,kind})),count:all.length};
 }
