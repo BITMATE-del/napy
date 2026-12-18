@@ -579,5 +579,18 @@ ipoEngine.start();
 try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] initial reconcile',e.message)}
 const catalogTimer=setInterval(()=>{try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] periodic reconcile',e.message)}},15*60*1000);catalogTimer.unref();
 stockEnrichment.start();
+// Warm the most commonly viewed public charts without delaying the web server.
+// Every request uses the same source-policy-aware transport and persisted cache.
+if(process.env.STOCK_MARKET_WARMUP_DISABLED!=='1'){
+ const warmup=setTimeout(async()=>{
+  for(const [code,name] of [['458860','무신사'],['389930','두나무'],['408480','컬리']]){
+   try{const r=await stockMarketSource.get(code,name);
+    console.info('[stock-market] '+JSON.stringify({event:'warmup',code,status:r.status,days:r.data?.daily?.length||0,trades:r.data?.trades?.length||0,stale:r.stale||false}));
+   }catch(e){console.warn('[stock-market] warmup failed',code,e.message)}
+  }
+ },18000);
+ warmup.unref();
+}
+
 try{const m=stockMarketSource.status();console.info('[stock-market] '+JSON.stringify({event:'coverage',tracked:m.tracked,withDaily:m.withDaily,withTrades:m.withTrades,points:m.points,persisted:m.persisted,priority:['458860','389930','408480','341650'].map(code=>{const x=stockMarketSource.peek(code);return {code,status:x?.status||'pending',days:x?.data?.daily?.length||0,trades:x?.data?.trades?.length||0}})}))}catch(e){console.warn('[stock-market] coverage unavailable',e.message)}
 http.createServer(respond).listen(process.env.PORT||3000,'0.0.0.0');
