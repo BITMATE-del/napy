@@ -1,0 +1,90 @@
+'use strict';
+// Read only publicly accessible stock facts. Respect source robots and re-use rules.
+// Historical figures may be from third-party data providers; no mass mirroring.
+const fs=require('node:fs'),path=require('node:path');
+const {createTransport}=require('./ipo-http');
+const FILENAME=process.env.STOCK_FACTS_PATH||'/data/stock-facts.json';
+const SOURCE='https://ustock.naver.com';
+const MAX_STOCKS=250;
+const TTL=12*3600000,FAIL_TTL=60*60000;
+const VALID_CODE=/^[A-Z0-9]{6}$/;
+const htmlDecode=s=>String(s||'').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/&#x([a-f0-9]+);/gi,(_,n)=>String.fromCodePoint(parseInt(n,16))).replace(/&nbsp;|&#160;/gi,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'");
+const plain=s=>htmlDecode(String(s||'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ')).trim();
+const norm=s=>String(s||'').normalize('NFKC').replace(/\s|\(주\)|㈜|주식회사/g,'').toLowerCase();
+function money(s){
+ const t=plain(s).replace(/,/g,'').replace(/원|억원|백만원/g,'').trim();
+ if(!/^-?\d+(?:\.\d+)?$/.test(t))return null;
+ const v=Number(t);return Number.isFinite(v)&&Math.abs(v)<1e15?v:null;
+}
+function extractRows(table){
+ const rows=[];
+ for(const match of table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
+  const cells=[...match[1].matchAll(/<(td|th)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map(m=>plain(m[2]));
+  if(cells.length)rows.push(cells);
+ }
+ return rows;
+}
+function tableFor(html,title){
+ const heads=[...html.matchAll(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/gi)];
+ for(let i=0;i<heads.length;i++){
+  if(plain(heads[i][1])!==title)continue;
+  const start=heads[i].index+heads[i][0].length;
+  const next=heads.slice(i+1).find(x=>x.index>start);
+  const area=html.slice(start,Math.min(next?.index||Infinity,start+70000));
+  const match=area.match(/<table\b[^>]*>[\s\S]*?<\/table>/i);
+  if(match)return extractRows(match[0]);
+ }
+ return [];
+}
+function matrix(rows,metrics){
+ // Expected public tables contain at least two distinct annual columns.
+ const headers=rows.filter(r=>r.filter(c=>/(?:20\d{2}|\d\d)\/12/.test(c)).length>=2).sort((a,b)=>b.length-a.length)[0];
+ if(!headers)return [];
+ const cols=headers.map((v,i)=>({i,match:String(v).match(/(?:20)?(\d{2})\/12/)})).filter(x=>x.match);
+ if(cols.length<2||cols.length>8)return [];
+ const candidate=rows.filter(r=>r.length>=cols.length).filter(r=>!r.some(v=>/개별\(IFRS\)|연결\(IFRS\)/.test(v)));
+ let measurements=[];
+ for(const row of candidate){
+  let numbers=row.map(money);
+  if(row.length===cols.length+1)numbers=numbers.slice(1);
+  if(numbers.length!==cols.length||numbers.some(v=>v===null))continue;
+  measurements.push(numbers);
+  if(measurements.length===metrics.length)break;
+ }
+ if(measurements.length!==metrics.length)return [];
+ const years=cols.map(x=>{const n=Number(x.match[1]);return n>80?1900+n:2000+n});
+ if(new Set(years).size!==years.length)return [];
+ return years.map((year,i)=>({year,...Object.fromEntries(metrics.map((label,k)=>[label,measurements[k][i]]))}));
+}
+function parsePublicStock(html,code,name){
+ if(typeof html!=='string'||html.length<100||html.length>7000000)throw Error('원본 응답 형식 오류');
+ if(/verify you are human|captcha challenge|web firewall security policies/i.test(html.slice(0,10000)))throw Error('공개자료 접근 제한');
+ const pageName=plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]||'');
+ const pageTitle=plain(html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||'');
+ if(!pageName&&!pageTitle)throw Error('종목 식별 항목 없음');
+ if(norm(name)&&!norm(pageName).includes(norm(name))&&!norm(pageTitle).includes(norm(name)))throw Error('요청 종목과 기업명 불일치');
+ const annual=matrix(tableFor(html,'실적'),['revenue','operatingProfit','netIncome']);
+ const position=matrix(tableFor(html,'재무상태'),['assets','liabilities','equity']);
+ // Do not fabricate missing metric values or infer units from unknown tables.
+ const unit=html.slice(Math.max(0,html.indexOf('실적')-300),html.indexOf('실적')+70000).includes('(단위: 억원)')?'억원':null;
+ const unitBalance=html.slice(Math.max(0,html.indexOf('재무상태')-300),html.indexOf('재무상태')+70000).includes('(단위: 억원)')?'억원':null;
+ const datedRows=annual.length&&unit==='억원'?annual:[];
+ const balanceRows=position.length&&unitBalance==='억원'?position:[];
+ return {code,name:pageName||name,annual:datedRows,balance:balanceRows,unit:'억원',sourceUrl:SOURCE+'/stock/'+code+'?selectedTab=invest_info',source:'Npay 비상장 공개자료 (재무자료 제공처 별도)',observedAt:new Date().toISOString(),verified:!!(datedRows.length||balanceRows.length),status:datedRows.length||balanceRows.length?'available':'no_structured_financials'};
+}
+function createStore({filename=FILENAME,transport=createTransport(),now=Date.now}={}){
+ const cache=new Map(),inflight=new Map();let loaded=false;
+ function read(){if(loaded)return;loaded=true;try{const x=JSON.parse(fs.readFileSync(filename,'utf8'));for(const [k,v] of Object.entries(x.records||{}))if(VALID_CODE.test(k))cache.set(k,v)}catch(e){if(e.code!=='ENOENT')console.warn('[stock-facts] read failed:',e.message)}}
+ function persist(){try{fs.mkdirSync(path.dirname(filename),{recursive:true});const temp=filename+'.'+process.pid+'.tmp';const rows=[...cache.entries()].sort((a,b)=>b[1].checkedAt-a[1].checkedAt).slice(0,MAX_STOCKS);fs.writeFileSync(temp,JSON.stringify({version:1,records:Object.fromEntries(rows)}),{mode:0o600});fs.renameSync(temp,filename)}catch(e){console.warn('[stock-facts] persist failed:',e.message)}}
+ function peek(code){read();return cache.get(String(code).toUpperCase())||null}
+ async function get(code,name){code=String(code||'').toUpperCase();if(!VALID_CODE.test(code))return {available:false,status:'invalid_code'};read();const prior=cache.get(code);
+ if(prior&&now()-prior.checkedAt<(prior.available?TTL:FAIL_TTL))return prior;
+ if(inflight.has(code))return inflight.get(code);
+ const job=(async()=>{let result;try{const response=await transport.get(SOURCE+'/stock/'+code+'?selectedTab=invest_info');const data=parsePublicStock(response.text,code,name);result={available:data.verified,status:data.status,data,checkedAt:now()}}catch(e){result={available:false,status:'source_unavailable',reason:String(e.message||e).slice(0,130),checkedAt:now(),data:prior?.data||null}}cache.set(code,result);persist();return result})();
+ inflight.set(code,job);try{return await job}finally{inflight.delete(code)}
+ }
+ return {get,peek};
+}
+let singleton;
+const current=()=>singleton||(singleton=createStore());
+module.exports={parsePublicStock,tableFor,matrix,createStore,get:(code,name)=>current().get(code,name),peek:code=>current().peek(code)};
