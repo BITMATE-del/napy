@@ -159,7 +159,7 @@ function createStore({filename=FILENAME,transport=createTransport(),now=Date.now
  async function get(code,name){code=String(code||'').toUpperCase();if(!VALID_CODE.test(code))return {available:false,status:'invalid_code'};read();const prior=cache.get(code);
  if(prior&&now()-prior.checkedAt<(prior.available?TTL:FAIL_TTL))return prior;
  if(inflight.has(code))return inflight.get(code);
- const job=(async()=>{let result;try{const response=await transport.get(SOURCE+'/stock/'+code+'?selectedTab=invest_info');const data=parsePublicStock(response.text,code,name);result={available:data.verified,status:data.status,data,checkedAt:now()}}catch(e){result={available:!!prior?.data?.verified,status:prior?.data?.verified?'stale_source_unavailable':'source_unavailable',reason:String(e.message||e).slice(0,130),checkedAt:now(),data:prior?.data||null,stale:!!prior?.data?.verified}}cache.set(code,result);persist();return result})();
+ const job=(async()=>{let result;try{const response=await transport.get(SOURCE+'/stock/'+code+'?selectedTab=invest_info');const data=parsePublicStock(response.text,code,name);try{require('./stock-company-logos').observePage(code,name,response.text)}catch(e){console.warn('[stock-logos] source',e.message)}result={available:data.verified,status:data.status,data,checkedAt:now()}}catch(e){result={available:!!prior?.data?.verified,status:prior?.data?.verified?'stale_source_unavailable':'source_unavailable',reason:String(e.message||e).slice(0,130),checkedAt:now(),data:prior?.data||null,stale:!!prior?.data?.verified}}cache.set(code,result);persist();return result})();
  inflight.set(code,job);try{return await job}finally{inflight.delete(code)}
  }
  return {get,peek,summary,recent};
