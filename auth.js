@@ -118,8 +118,8 @@ function multipartBody(req,limit=1100000){
      const part=buffer.subarray(bodyStart,next-2),name=disposition[1],fileName=disposition[2];
      if(++count>35)throw Error('입력 항목이 너무 많습니다.');
      if(fileName!==undefined){
-      if(name!=='logoFile')throw Error('허용되지 않는 첨부파일입니다.');
-      if(part.length)fields.logoFile={bytes:Buffer.from(part),contentType:headers.match(/Content-Type:\s*([^\r\n]+)/i)?.[1]?.trim().toLowerCase()||'',filename:fileName};
+      if(!['logoFile','footerBrandFile','footerBadgeFile'].includes(name))throw Error('허용되지 않는 첨부파일입니다.');
+      if(part.length)fields[name]={bytes:Buffer.from(part),contentType:headers.match(/Content-Type:\s*([^\r\n]+)/i)?.[1]?.trim().toLowerCase()||'',filename:fileName};
      }else{
       if(part.length>5000)throw Error('입력값이 너무 깁니다.');
       fields[name]=part.toString('utf8');
@@ -145,9 +145,9 @@ else{const mid=p.split('/')[3];title='회원별 종목관리';out=securities.mem
 }else if(p==='/admin/footer-settings'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='푸터 편집';out=footerSettings.adminView(csrf(ctx.token))}else if(p==='/admin/stocks-history'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 변경이력';out=stockHistoryView(url)}else if(p==='/admin/company-logos'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='기업 로고 관리';out=stockLogoAdminView(csrf(ctx.token))}else if(p==='/admin/stock-enrichment'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 정보 수집';out=enrichmentAdminView()}else if(p==='/admin/ipo'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='IPO 정보 수집';out=ipoAdmin.render(ipoEngine.diagnostics())}else if(p==='/admin/password'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='비밀번호 변경';out=adminPasswordView(ctx)}else if(p.startsWith('/admin/member/')){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');const x=db.users.find(y=>y.id===p.split('/')[3]&&y.role==='member');if(!x)return textError(res,'회원이 없습니다.',404);title='회원 상세';out=detailView(x,ctx)}else return textError(res,'찾을 수 없는 페이지입니다.',404);return view(title,out)}
 if(req.method!=='POST')return textError(res,'허용되지 않은 요청입니다.',405);
 if(!sameOrigin(req))return textError(res,'잘못된 요청 출처입니다.',403);
-const uploadForm= /^\/admin\/securities\/(new|[a-f0-9]{24})$/.test(p)&&String(req.headers['content-type']||'').startsWith('multipart/form-data;');
+const footerUpload=p==='/admin/footer-settings';const uploadForm=(/^\/admin\/securities\/(new|[a-f0-9]{24})$/.test(p)||footerUpload)&&String(req.headers['content-type']||'').startsWith('multipart/form-data;');
 if(!uploadForm&&!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return textError(res,'지원하지 않는 입력입니다.',415);
-let form;try{form=uploadForm?await multipartBody(req):await body(req,p==='/admin/reference-import'?800000:16000)}catch(e){return textError(res,uploadForm?e.message:'입력 내용이 너무 깁니다.',413)}
+let form;try{form=uploadForm?await multipartBody(req,footerUpload?1800000:1100000):await body(req,p==='/admin/reference-import'?800000:16000)}catch(e){return textError(res,uploadForm?e.message:'입력 내용이 너무 깁니다.',413)}
 // Re-read the persisted store after the asynchronous body finishes so concurrent requests do not overwrite another member's updates.
 try{db=load();ctx=session(req,db)}catch{return textError(res,'저장 정보를 다시 불러올 수 없습니다.',503)}
 const grant=(x,where)=>{const token=rnd(32);db.sessions=db.sessions.filter(s=>s.expires>Date.now());db.sessions.push({id:x.id,token:sha(token),expires:Date.now()+7*86400000});save(db);redirect(res,where,cookie(req,token,604800))};
@@ -161,7 +161,15 @@ if(p==='/logout'){db.sessions=db.sessions.filter(x=>x.token!==sha(ctx.token));sa
 if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);
 const stockTransfer=p.match(/^\/admin\/transfers\/([a-f0-9]{24})$/);
 if(stockTransfer){try{memberPage.review(db,ctx.user,stockTransfer[1],String(form.status||''),form.externalConfirmed==='yes');save(db);return redirect(res,'/ADMIN/transfers')}catch(e){return view('출고 신청관리','<p class="auth-error">'+esc(e.message)+'</p>'+memberPage.adminQueue(db,csrf(ctx.token)),400)}}
-if(p==='/admin/footer-settings'){if(!rate(req,'footer-settings',18,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);try{footerSettings.store.save(form);return redirect(res,'/ADMIN/footer-settings')}catch(e){return view('푸터 편집',footerSettings.adminView(csrf(ctx.token),e.message),400)}}
+if(p==='/admin/footer-settings'){if(!rate(req,'footer-settings',18,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);try{
+ const record={...form};
+ if(form.footerBrandFile){footerSettings.imageType(form.footerBrandFile.bytes);record.brandImageUrl='/api/footer-asset/brand'}
+ if(form.footerBadgeFile){footerSettings.imageType(form.footerBadgeFile.bytes);record.accreditationImageUrl='/api/footer-asset/badge'}
+ const validated=footerSettings.validate(record);
+ if(form.footerBrandFile)footerSettings.saveAsset('brand',form.footerBrandFile.bytes);
+ if(form.footerBadgeFile)footerSettings.saveAsset('badge',form.footerBadgeFile.bytes);
+ footerSettings.store.save(validated);
+ return redirect(res,'/ADMIN/footer-settings')}catch(e){return view('푸터 편집',footerSettings.adminView(csrf(ctx.token),e.message),400)}}
 if(p==='/admin/reference-import'){if(!rate(req,'reference-import',5,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);
 try{referenceCatalog.ingest(db,String(form.csv||''),ctx.user);save(db);return redirect(res,'/ADMIN/reference-import')}catch(error){return view('외부 종목 일괄등록',referenceCatalog.view(db,error.message).replaceAll('__CSRF__',csrf(ctx.token)),400)}}
 const editSecurity=p.match(/^\/admin\/securities\/(new|[a-f0-9]{24})$/);
