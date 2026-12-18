@@ -98,9 +98,9 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
  function status(){load();return {seeded:full.size,extra:[...records.values()].filter(x=>!!x.url).length,checked:records.size,missing:[...records.values()].filter(x=>!x.url).length,lastCheckedAt:[...records.values()].map(x=>x.checkedAt).filter(Boolean).sort((a,b)=>b-a)[0]||null}}
  function start(ipoProvider){
   if(timer||typeof ipoProvider!=='function')return;
-  const scan=async()=>{const items=ipoProvider().filter(x=>CODE.test(String(x.code||''))&&x.company&&!get(x.code,x.company)).slice(0,6);for(const r of items)await discover(r.code,r.company);console.info('[stock-logos] '+JSON.stringify(status()))};
+  const scan=async()=>{load();const items=ipoProvider().filter(x=>CODE.test(String(x.code||''))&&x.company&&!get(x.code,x.company)&&(!records.get(String(x.code).toUpperCase())?.checkedAt||now()-records.get(String(x.code).toUpperCase()).checkedAt>=RETRY)).slice(0,12);for(const r of items)await discover(r.code,r.company);console.info('[stock-logos] '+JSON.stringify({event:'batch',attempted:items.length,...status()}))};
   const first=setTimeout(()=>scan().catch(e=>console.warn('[stock-logos]',e.message)),25000);first.unref();
-  timer=setInterval(()=>scan().catch(e=>console.warn('[stock-logos]',e.message)),60*60000);timer.unref();
+  timer=setInterval(()=>scan().catch(e=>console.warn('[stock-logos]',e.message)),30*60000);timer.unref();
  }
  function stop(){if(timer)clearInterval(timer);timer=null}
  return {get,icon,set,observePage,discover,status,start,stop};
