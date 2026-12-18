@@ -115,7 +115,8 @@ function findFlightValue(html,key){
 function marketStatsFromHydration(html){
  const value=findFlightValue(html,'todayMarketPriceInformation');if(!value||typeof value!=='object'||Array.isArray(value))return {};
  const map={referencePrice:'price',dayHigh:'todayHighestPrice',dayLow:'todayLowestPrice',volume:'todayTradingVolume',yearHigh:'highestPrice52Week',yearLow:'lowestPrice52Week'};
- const out={};for(const [to,from]of Object.entries(map)){
+ const out={};const rawBase=findFlightValue(html,'baseDate');const d=date(String(rawBase||''));if(d)out.asOf=d;
+ for(const [to,from]of Object.entries(map)){
   const v=typeof value[from]==='number'?value[from]:n(value[from]);
   if(v!==null&&Number.isFinite(v)&&v>=0&&((to==='volume')||v>0))out[to]=v;
  }
@@ -191,7 +192,7 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
  function history(code,limit=50){read();return changes.filter(x=>x.code===String(code).toUpperCase()).slice(-Math.max(1,Math.min(limit,100))).reverse()}
  async function get(code,name){code=String(code||'').toUpperCase();if(!CODE.test(code))return {available:false,status:'invalid_code'};read();
   const previous=records.get(code),ttl=previous?.available?TTL:FAIL_TTL;
-  if(previous&&now()-previous.checkedAt<ttl)return previous;
+  if(previous&&previous.parserVersion===2&&now()-previous.checkedAt<ttl)return previous;
   if(inflight.has(code))return inflight.get(code);
   const promise=(async()=>{
    try{
@@ -207,10 +208,10 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
     }
     const data={...fetched,daily:[...merged.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-MAX_DAYS),trades:fetched.trades.length?fetched.trades:previous?.data?.trades||[],stats:Object.keys(fetched.stats).length?fetched.stats:previous?.data?.stats||{},observedAt:seenAt};
     // Historical points are accumulated from original dated observations only.
-    const record={available:fetched.verified||!!previous?.data?.daily?.length,status:fetched.status,data,checkedAt:now(),stale:!fetched.verified};
+    const record={parserVersion:2,available:fetched.verified||!!previous?.data?.daily?.length,status:fetched.status,data,checkedAt:now(),stale:!fetched.verified};
     records.set(code,record);changes=changes.slice(-10000);save();return record;
    }catch(e){
-    const record={available:!!previous?.data?.daily?.length||!!previous?.data?.stats?.referencePrice,status:'source_unavailable',reason:String(e.message||e).slice(0,180),checkedAt:now(),stale:true,data:previous?.data||null};
+    const record={parserVersion:2,available:!!previous?.data?.daily?.length||!!previous?.data?.stats?.referencePrice,status:'source_unavailable',reason:String(e.message||e).slice(0,180),checkedAt:now(),stale:true,data:previous?.data||null};
     records.set(code,record);save();return record;
    }
   })();
