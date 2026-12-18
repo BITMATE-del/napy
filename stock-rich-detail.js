@@ -1,6 +1,7 @@
 'use strict';
 // Stock detail presentation built from verified public-catalog and IPO sources.
 // This view never places orders, mutates holdings or synthesizes financial statements.
+const stockFinanceWidget=require('./stock-finance-widget');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const fmt=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'-';
 const empty=v=>v===undefined||v===null||v===''?'-':String(v);
@@ -57,6 +58,6 @@ function render(stock,u,ipoRecord,snapshot={}){
 @media(max-width:900px){.rich-stock-columns{grid-template-columns:1fr}.rich-stock-side{margin-top:0}}
 @media(max-width:600px){.rich-stock-top h1{font-size:23px}.rich-stock-status strong{font-size:16px}.rich-stock-tabs a{font-size:14px}.rich-stock-columns{gap:18px}.rich-stock-pills{overflow:auto;flex-wrap:nowrap}.rich-stock-pills a{white-space:nowrap}.rich-stock-facts dt{min-width:90px}.rich-stock-subtabs{gap:5px}.rich-stock-subtabs>*{font-size:11px;padding:7px 9px}}
 </style>`;
- return {title:name,body:style+head+topTabs+content+'<div class="rich-stock-actionbar" aria-label="거래 기능"><button type="button" disabled title="주문 기능 준비 중">매도하기</button><button type="button" disabled title="주문 기능 준비 중">매수하기</button></div>'};
+ return {title:name,body:style+head+topTabs+content+stockFinanceWidget.render(code)+'<div class="rich-stock-actionbar" aria-label="거래 기능"><button type="button" disabled title="주문 기능 준비 중">매도하기</button><button type="button" disabled title="주문 기능 준비 중">매수하기</button></div>'};
 }
 module.exports={render};
