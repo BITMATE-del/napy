@@ -55,7 +55,8 @@ function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}
    else if(entry?.status==='source_unavailable'||entry?.status==='blocked')per.error++;
    else per.empty++;
   }
-  return {total:codes.size,coverage:per,financialCache:typeof finance.summary==='function'?finance.summary():null,
+  const missingSamples=[...codes].filter(c=>!finance.peek(c)?.data?.annual?.length&&!finance.peek(c)?.data?.balance?.length).slice(0,25).map(code=>({code,status:state.entries[code]?.status||'pending',reason:state.entries[code]?.reason||null}));
+  return {total:codes.size,coverage:per,missingSamples,financialCache:typeof finance.summary==='function'?finance.summary():null,
    lastRunAt:state.lastRunAt,nextRunAt:state.nextRunAt,pausedUntil:state.pausedUntil,
    latestRuns:state.runs.slice(0,10),latestChanges:state.changes.slice(0,30),
    lastError:state.lastError,persisted:!saveError,saveError,batchSize:opts.batchSize,intervalMinutes:opts.intervalMs/MINUTE};
@@ -92,7 +93,7 @@ function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}
   state.runs.unshift(outcome);state.runs=state.runs.slice(0,400);
   state.lastRunAt=iso();state.lastError=failed?state.entries[batch[Math.max(0,processed-1)]?.code]?.reason||null:null;
   state.nextRunAt=new Date(Math.max(now()+opts.intervalMs,Date.parse(state.pausedUntil||0)||0)).toISOString();
-  persist();return outcome;
+  persist();console.info('[stock-enrich] '+JSON.stringify({event:'batch_completed',...outcome,nextRunAt:state.nextRunAt}));return outcome;
  }
  function run(){if(running)return running;running=execute().finally(()=>{running=null});return running}
  function start(){
