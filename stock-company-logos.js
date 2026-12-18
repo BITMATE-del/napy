@@ -60,6 +60,12 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
  function load(){if(loaded)return;loaded=true;try{const v=JSON.parse(fs.readFileSync(filename,'utf8'));if(v.version===1&&v.records)records=new Map(Object.entries(v.records).filter(([code,item])=>CODE.test(code)&&item&&typeof item==='object'))}catch(e){if(e.code!=='ENOENT')console.warn('[stock-logos] read failed',e.message)}}
  function persist(){try{fs.mkdirSync(path.dirname(filename),{recursive:true});const target=filename+'.'+process.pid+'.tmp';fs.writeFileSync(target,JSON.stringify({version:1,records:Object.fromEntries([...records].slice(-4000))}),{mode:0o600});fs.renameSync(target,filename);return true}catch(e){console.warn('[stock-logos] save failed',e.message);return false}}
  function set(code,name,url,source='manual'){load();code=String(code||'').toUpperCase();const checked=safeUrl(url);if(!CODE.test(code)||!checked)throw Error('Invalid logo code or URL');records.set(code,{name:String(name||''),url:checked,source,updatedAt:new Date(now()).toISOString(),checkedAt:now()});persist();return records.get(code)}
+ function observePage(code,name,html){
+  load();code=String(code||'').toUpperCase();if(!CODE.test(code)||full.has(code))return null;
+  const old=records.get(code);if(old?.url&&safeUrl(old.url))return old.url;
+  const url=logoFromPublicPage(html,name);if(url){records.set(code,{name:String(name||''),url,source:'public_stock_page',checkedAt:now(),updatedAt:new Date(now()).toISOString()});persist();return url}
+  return null;
+ }
  function get(code,name){load();code=String(code||'').toUpperCase();if(!CODE.test(code))return null;const v=records.get(code),seed=full.get(code);
  if(v?.source==='manual'&&safeUrl(v.url))return v.url;
  if(seed&&safeUrl(seed.url))return seed.url;
@@ -97,8 +103,8 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
   timer=setInterval(()=>scan().catch(e=>console.warn('[stock-logos]',e.message)),60*60000);timer.unref();
  }
  function stop(){if(timer)clearInterval(timer);timer=null}
- return {get,icon,set,discover,status,start,stop};
+ return {get,icon,set,observePage,discover,status,start,stop};
 }
 let shared;
 const current=()=>shared||(shared=createStore());
-module.exports={css,createStore,logoFromPublicPage,initial,fallback,get:(c,n)=>current().get(c,n),icon:(c,n,o)=>current().icon(c,n,o),set:(c,n,u,s)=>current().set(c,n,u,s),discover:(c,n)=>current().discover(c,n),status:()=>current().status(),start:p=>current().start(p)};
+module.exports={css,createStore,logoFromPublicPage,initial,fallback,get:(c,n)=>current().get(c,n),icon:(c,n,o)=>current().icon(c,n,o),set:(c,n,u,s)=>current().set(c,n,u,s),observePage:(c,n,h)=>current().observePage(c,n,h),discover:(c,n)=>current().discover(c,n),status:()=>current().status(),start:p=>current().start(p)};
