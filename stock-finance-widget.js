@@ -2,7 +2,7 @@
 function render(code){
   const safe=String(code||'').replace(/[^A-Z0-9]/g,'').slice(0,6);
   const css=`<style id="stock-finance-tables">
-.rich-finance-snapshot{margin:14px 0 20px;padding:18px 0 8px;min-width:0}
+.rich-finance-snapshot{margin:14px 0 20px;padding:18px 0 8px;min-width:0}.rich-finance-svg{width:100%;height:auto;max-height:245px;display:block;margin-bottom:17px}
 .rich-finance-source{font-size:11px;line-height:1.6;color:#8b969f;margin-top:13px}
 .rich-finance-overflow{width:100%;max-width:100%;overflow-x:auto}
 .rich-finance-table{border-collapse:collapse;width:100%;min-width:520px;table-layout:fixed}
@@ -21,7 +21,31 @@ function render(code){
   const script=`<script id="stock-finance-fetch">(function(){
    const code=${JSON.stringify(safe)};
    const panels=[{id:'rich-panel-1',key:'annual',metrics:[['revenue','매출액'],['operatingProfit','영업이익'],['netIncome','순이익']]},{id:'rich-panel-2',key:'balance',metrics:[['assets','자산'],['liabilities','부채'],['equity','자본']]}];
-   const sourceNotice=(el,data)=>{const p=document.createElement('p');p.className='rich-finance-source';p.textContent='단위: 억원 · 공개 자료 확인 '+new Date(data.observedAt).toLocaleDateString('ko-KR')+' · 연간 기준';el.appendChild(p)};
+   const sourceNotice=(el,data)=>{const p=document.createElement('p');p.className='rich-finance-source';p.textContent='단위: 억원 · 공개 자료 확인 '+(data.observedAt?new Date(data.observedAt).toLocaleDateString('ko-KR'):'미확인')+' · 연간 기준';el.appendChild(p)};
+   function financeChart(panel,rows){
+    const ns='http://www.w3.org/2000/svg',svg=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs||{}))el.setAttribute(k,v);return el};
+    const chart=svg('svg',{viewBox:'0 0 740 240',class:'rich-finance-svg',role:'img','aria-label':panel.key==='annual'?'연도별 매출액 영업이익 순이익':'연도별 자산 부채 자본'});
+    const metrics=panel.metrics,values=rows.flatMap(r=>metrics.map(m=>r[m[0]])).filter(v=>typeof v==='number'&&Number.isFinite(v));
+    const ymax=Math.max(1,...values.filter(v=>v>0))*1.08,ymin=Math.min(0,...values.filter(v=>v<0))*1.08;
+    const L=52,R=14,T=13,B=40,W=740,H=240,Hplot=H-T-B,span=ymax-ymin||1;
+    const y=v=>T+(ymax-v)*Hplot/span,zero=y(0);
+    for(const v of [0,.25,.5,.75,1]){const value=ymin+(ymax-ymin)*v,cy=y(value);
+     chart.append(svg('line',{x1:L,y1:cy,x2:W-R,y2:cy,stroke:Math.abs(value)<.0001?'#b9c5cc':'#edf1f3','stroke-width':1}));
+     const t=svg('text',{x:L-6,y:cy+3,'text-anchor':'end',fill:'#83909a','font-size':10});t.textContent=Number(value).toLocaleString('ko-KR',{maximumFractionDigits:0});chart.append(t);
+    }
+    const colors=['#e4545e','#4eb58d','#8c9bae'],spacing=(W-L-R)/rows.length;
+    rows.forEach((r,i)=>{
+     const cx=L+spacing*(i+.5),barWidth=Math.max(5,Math.min(19,(spacing-16)/3));
+     metrics.forEach(([key,label],k)=>{
+      if(typeof r[key]!=='number'||!Number.isFinite(r[key]))return;
+      const top=Math.min(zero,y(r[key])),bottom=Math.max(zero,y(r[key]));
+      const rect=svg('rect',{x:cx+(k-1)*(barWidth+3)-barWidth/2,y:top,width:barWidth,height:Math.max(1,bottom-top),fill:colors[k],rx:2});
+      const title=svg('title');title.textContent=r.year+'년 '+label+' '+r[key].toLocaleString('ko-KR')+'억원';rect.append(title);chart.append(rect);
+     });
+     const label=svg('text',{x:cx,y:H-18,'text-anchor':'middle',fill:'#83919c','font-size':12});label.textContent=String(r.year);chart.append(label);
+    });
+    return chart;
+   }
    function renderData(panel,rows,data){
     const parent=document.getElementById(panel.id);
     if(!parent||!rows||rows.length<2)return;
@@ -35,12 +59,7 @@ function render(code){
     const tbody=document.createElement('tbody');
     panel.metrics.forEach(([key,label])=>{const tr=document.createElement('tr'),th=document.createElement('th');th.textContent=label;tr.appendChild(th);rows.forEach(row=>{const td=document.createElement('td'),v=row[key];td.textContent=typeof v==='number'?v.toLocaleString('ko-KR',{maximumFractionDigits:1}):'-';tr.appendChild(td)});tbody.appendChild(tr)});
     table.appendChild(tbody);scroll.appendChild(table);container.appendChild(scroll);
-    if(panel.key==='annual'&&rows.some(r=>Number(r.revenue)>0)){
-     const values=rows.map(r=>Number(r.revenue)||0),max=Math.max(1,...values.filter(v=>v>0));
-     const chart=document.createElement('div');chart.className='rich-finance-bar-series';chart.setAttribute('aria-label','연도별 매출액 막대그래프');
-     rows.forEach((r,i)=>{const group=document.createElement('div');group.className='rich-finance-bar-group';const bar=document.createElement('span');bar.className='rich-finance-bar';bar.style.height=Math.max(1,Math.min(100,100*Math.max(0,values[i])/max))+'%';bar.title=r.year+'년 매출액 '+values[i].toLocaleString('ko-KR')+'억원';const year=document.createElement('time');year.textContent=String(r.year);group.append(bar,year);chart.appendChild(group)});
-     container.prepend(chart);
-    }
+    container.prepend(financeChart(panel,rows));
     sourceNotice(container,data);
     empty.replaceWith(container);
    }
