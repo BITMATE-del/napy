@@ -46,4 +46,16 @@ function adminView(csrf='',error=''){
  const fieldsHtml=fields.map(key=>'<label class="footer-edit-field"><span>'+labels[key]+'</span><input type="text" name="'+key+'" maxlength="'+(key==='address'?250:key.includes('Url')?500:110)+'" value="'+esc(v[key])+'" placeholder="'+(key==='companyName'?'사업자명 등록':key==='accreditationTitle'?'확인된 등록·인증 정보만 입력':'')+'"></label>').join('');
  return '<div class="auth-admin footer-admin"><nav class="sec-menu"><a href="/ADMIN">회원관리</a><a href="/ADMIN/securities">종목관리</a><a href="/ADMIN/footer-settings">푸터 설정</a></nav><h1>홈페이지 푸터 편집</h1><p>원본과 같은 3열 레이아웃을 유지하면서 왼쪽 로고·중앙 회사정보·우측 인증 영역을 수정할 수 있습니다. 입력하지 않은 항목은 홈페이지에 표시하지 않습니다.</p>'+(error?'<p class="auth-error">'+esc(error)+'</p>':'')+'<form action="/ADMIN/footer-settings" method="post"><input type="hidden" name="_csrf" value="'+esc(csrf)+'"><div class="footer-edit-fields">'+fieldsHtml+'</div><button class="footer-edit-save" type="submit">저장 후 사이트 반영</button></form><p class="footer-edit-alert">원본 기업의 사업자정보·금융위원회 인증을 자사 정보처럼 게시하지 마세요. 실제 등록 내용만 공개됩니다.</p></div><style>.footer-admin{max-width:1080px}.footer-edit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:25px 0}.footer-edit-field{display:grid;gap:7px;font-size:13px;color:#59646f}.footer-edit-field input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d9dfe3;border-radius:5px;background:white;color:#1c2730;font:inherit}.footer-edit-save{background:#18242c;color:#fff;border:none;border-radius:6px;padding:12px 24px;font-weight:650;cursor:pointer}.footer-edit-alert{font-size:12px;color:#89939b;line-height:1.7;margin-top:20px}@media(max-width:700px){.footer-edit-fields{grid-template-columns:1fr}}</style>';
 }
-module.exports={createStore,store,publicFooter,adminView,validate};
+const css=`<style id="editable-footer-fidelity">
+.reference-footer .footer-company-details{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:0 0 9px!important;color:#9ca5ad!important;font-size:12px;line-height:1.65}
+.reference-footer .footer-company-details span{display:inline-block;white-space:nowrap;color:#9ca5ad!important}
+.reference-footer .footer-company-details span+span:before{content:"";display:inline-block;height:11px;width:1px;background:#cbd1d5;margin:0 12px;vertical-align:-1px}
+.reference-footer .footer-company-address{font-size:12px;color:#9ca5ad!important;line-height:1.6;margin:0 0 4px!important}
+.reference-footer .reference-footer-copyright{font-size:12px;color:#6f777d!important;font-weight:650;line-height:1.5}
+.reference-footer .reference-footer-side{display:flex!important;justify-content:flex-end!important}
+.reference-footer .footer-accreditation{width:245px;max-width:100%;background:#fff;border:1px solid #e4e7e9;min-height:46px;display:flex;align-items:center;justify-content:center}
+.reference-footer .footer-accreditation a,.reference-footer .footer-accreditation-static{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 10px;font-size:12px;color:#40484f!important;text-decoration:none;line-height:1.3;text-align:center;font-weight:630}
+.reference-footer .footer-accreditation img{width:32px;height:32px;object-fit:contain;flex:0 0 32px}
+@media(max-width:750px){.reference-footer .reference-footer-side{display:block!important}.reference-footer .footer-company-details span+span:before{margin:0 8px}}
+</style>`;
+module.exports={css,createStore,store,publicFooter,adminView,validate};
