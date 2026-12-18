@@ -2,6 +2,7 @@
 // Stock detail presentation built from verified public-catalog and IPO sources.
 // This view never places orders, mutates holdings or synthesizes financial statements.
 const stockFinanceWidget=require('./stock-finance-widget');
+const companyLogos=require('./stock-company-logos');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 const fmt=v=>typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('ko-KR',{maximumFractionDigits:2}):'-';
 const empty=v=>v===undefined||v===null||v===''?'-':String(v);
@@ -18,7 +19,7 @@ function render(stock,u,ipoRecord,snapshot={}){
  const source=href(item?.sourceUrl);
  const filing=href(item?.filingUrl);
  const sourceLabel=source?'공개 기업정보 출처 확인':'공개 종목 정보';
- const head='<div class="rich-stock-top"><div><h1>'+esc(name)+'</h1><div class="rich-stock-muted">'+esc(category)+(market?' · '+esc(market):'')+' · 종목코드 '+esc(code)+' <a class="rich-price-link" href="/stock/'+encodeURIComponent(code)+'?selectedTab=price">시세정보 ›</a></div></div><div class="rich-stock-status"><strong>'+esc(empty(stock?.[6]))+'</strong><small>'+ (stock?.[6]&&stock[6]!=='미제공'?'공개 참고가격':'체결평균가 정보 없음') +'</small></div></div>';
+ const head='<div class="rich-stock-top"><div class="ipo-company-header-identity">'+companyLogos.icon(code,name)+'<div><h1>'+esc(name)+'</h1><div class="rich-stock-muted">'+esc(category)+(market?' · '+esc(market):'')+' · 종목코드 '+esc(code)+' <a class="rich-price-link" href="/stock/'+encodeURIComponent(code)+'?selectedTab=price">시세정보 ›</a></div></div></div><div class="rich-stock-status"><strong>'+esc(empty(stock?.[6]))+'</strong><small>'+ (stock?.[6]&&stock[6]!=='미제공'?'공개 참고가격':'체결평균가 정보 없음') +'</small></div></div>';
  const topTabs='<nav class="rich-stock-tabs" aria-label="종목 상세 탭">'+nav.map(([key,title])=>'<a href="/stock/'+encodeURIComponent(code)+'?selectedTab='+key+'" class="'+(tab===key?'active':'')+'">'+title+'</a>').join('')+'</nav>';
  const pills=['뉴스/공시','실적','재무','기업개요','주식현황','IPO정보'].map((t,i)=>'<a href="#rich-panel-'+i+'">'+t+'</a>').join('');
  const same=x=>x?.code===code||(x?.company&&x.company.replace(/\s/g,'')===name.replace(/\s/g,''));
