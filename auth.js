@@ -184,4 +184,4 @@ const css='<style id="member-auth-css">'+
 '.auth-profile{max-width:720px;width:100%;padding:36px 42px}.auth-detail{max-width:650px}.auth-detail h1{margin-top:28px}.auth-detail form{margin-top:25px}.auth-actions{display:flex;gap:12px;margin-top:22px}.auth-actions form{margin:0}.auth-actions button{padding:12px;border:1px solid #d9dfe3;background:#fff;border-radius:5px;cursor:pointer}.auth-temp{padding:18px;background:#f0f9f4;border:1px solid #c5e5d3;border-radius:7px}.auth-temp code{display:block;margin-top:14px;font-size:17px;word-break:break-all}'+
 '@media(max-width:1400px){.nav{gap:clamp(8px,1.4vw,23px)!important}.auth-nav-placeholder{font-size:12px;margin-left:5px}}@media(max-width:780px){.auth-card{margin:0 15px 65px;padding:27px 21px}.auth-admin{margin:0 16px}.auth-nav-placeholder{gap:4px;font-size:11px;margin-left:3px}.auth-nav-placeholder a,.auth-nav-placeholder button{font-size:11px}}'+
 '</style>';
-module.exports={isRoute,handle,decorate,css,load,session,BROKERS};
+module.exports={isRoute,handle,decorate,css,load,session,BROKERS,multipartBody};
