@@ -84,6 +84,36 @@ function sectionUnit(html,title){
  const portion=plain(rest.slice(0,tableEnd));
  return /단위\s*:\s*억원/.test(portion)?'억원':null;
 }
+
+function sectionMarkup(html,title){
+ const heads=[...html.matchAll(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/gi)];
+ const target=heads.find(h=>plain(h[1])===title);
+ if(!target)return '';
+ const start=target.index+target[0].length;
+ const boundary=heads.find(h=>h.index>=start&&Number(h[0].match(/^<h([1-4])/i)?.[1]||4)<=Number(target[0].match(/^<h([1-4])/i)?.[1]||2));
+ return html.slice(start,Math.min(boundary?.index??html.length,start+140000));
+}
+function chartMatrix(html,title,metrics){
+ const section=sectionMarkup(html,title);
+ if(!section||!/단위\s*:\s*억원/.test(plain(section)))return [];
+ // Public charts may render as SVG/HTML text without table cells.
+ // Strip scripts, styles, SVG attributes; only use readable text.
+ const cleaned=section.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')
+  .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'')
+  .replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ');
+ const years=[...cleaned.matchAll(/\b(\d{2})\/12\b/g)];
+ if(years.length<2||years.length>8)return [];
+ const labels=years.map(m=>2000+Number(m[1]));
+ if(new Set(labels).size!==labels.length||labels.some(x=>x<2010||x>2100))return [];
+ const body=cleaned.slice(years.at(-1).index+years.at(-1)[0].length)
+   .replace(/연결\s*\(IFRS\)|개별\s*\(IFRS\)/gi,'')
+   .replace(/[\u2212\u2013\u2014]/g,'-');
+ const nums=[...body.matchAll(/-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/g)].map(m=>Number(m[0].replace(/,/g,'')));
+ if(nums.length!==labels.length*metrics.length||nums.some(v=>!Number.isFinite(v)||Math.abs(v)>1e12))return [];
+ const groups=metrics.map((_,i)=>nums.slice(i*labels.length,(i+1)*labels.length));
+ return labels.map((year,i)=>({year,...Object.fromEntries(metrics.map((metric,k)=>[metric,groups[k][i]]))}));
+}
+
 function parsePublicStock(html,code,name){
  if(typeof html!=='string'||html.length<100||html.length>7000000)throw Error('원본 응답 형식 오류');
  if(/verify you are human|captcha challenge|web firewall security policies/i.test(html.slice(0,10000)))throw Error('공개자료 접근 제한');
@@ -92,12 +122,14 @@ function parsePublicStock(html,code,name){
  if(!pageName&&!pageTitle)throw Error('종목 식별 항목 없음');
  if(norm(name)&&!norm(pageName).includes(norm(name))&&!norm(pageTitle).includes(norm(name)))throw Error('요청 종목과 기업명 불일치');
  const annual=matrix(tableFor(html,'실적'),['revenue','operatingProfit','netIncome']);
+ const graphAnnual=annual.length?annual:chartMatrix(html,'실적',['revenue','operatingProfit','netIncome']);
  const position=matrix(tableFor(html,'재무상태'),['assets','liabilities','equity']);
+ const graphBalance=position.length?position:chartMatrix(html,'재무상태',['assets','liabilities','equity']);
  // Do not fabricate missing metric values or infer units from unknown tables.
  const unit=sectionUnit(html,'실적');
  const unitBalance=sectionUnit(html,'재무상태');
- const datedRows=annual.length&&unit==='억원'?annual:[];
- const balanceRows=position.length&&unitBalance==='억원'?position:[];
+ const datedRows=graphAnnual.length&&(unit==='억원'||/단위\s*:\s*억원/.test(plain(sectionMarkup(html,'실적'))))?graphAnnual:[];
+ const balanceRows=graphBalance.length&&(unitBalance==='억원'||/단위\s*:\s*억원/.test(plain(sectionMarkup(html,'재무상태'))))?graphBalance:[];
  const news=extractNews(html);
  return {code,name:pageName||name,annual:datedRows,balance:balanceRows,news,unit:'억원',sourceUrl:SOURCE+'/stock/'+code+'?selectedTab=invest_info',source:'Npay 비상장 공개자료 (재무 원천 제공처는 원문 확인)',observedAt:new Date().toISOString(),verified:!!(datedRows.length||balanceRows.length||news.length),status:datedRows.length||balanceRows.length||news.length?'available':'no_structured_financials'};
 }
