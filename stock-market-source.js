@@ -41,6 +41,51 @@ function dailySeries(html){
  }
  const seen=new Set();return matched.filter(r=>!seen.has(r.date)&&seen.add(r.date)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-MAX_DAYS);
 }
+
+function marketFromHydration(html){
+ let objects=[];
+ try{objects=require('./ipo-sources').flightObjects(html)}catch{}
+ // Prefer keyed records with explicit dates and prices; never infer points by
+ // index from unlabeled chart coordinates.
+ const dateFields=['date','tradingDate','tradeDate','baseDate','priceDate','recordDate','tradeAt','trdDt','tradingDay','baseDateTime','tradingDt'];
+ const priceFields=['referencePrice','basePrice','standardPrice','refPrice','closePrice','closingPrice','avgTradePrice','averagePrice','price','basePrc'];
+ const volumeFields=['volume','tradeVolume','tradingVolume','tradeQty','tradeQuantity','totalVolume','volumeQty','tradeVol'];
+ const lookup=(row,fields)=>fields.map(k=>row?.[k]).find(x=>x!==undefined&&x!==null);
+ const parseNumeric=x=>typeof x==='number'?Number.isFinite(x)?x:null:n(x);
+ const results=[];
+ let searched=0;
+ const queue=objects.slice();
+ while(queue.length&&searched++<120000){
+  const val=queue.shift();if(!val||typeof val!=='object')continue;
+  if(Array.isArray(val)){
+   if(val.length>=2&&val.length<=3000&&val.every(x=>x&&typeof x==='object'&&!Array.isArray(x))){
+    const daily=[];
+    for(const row of val){
+     const rawDate=lookup(row,dateFields),rawPrice=lookup(row,priceFields),rawVolume=lookup(row,volumeFields);
+     const d=date(typeof rawDate==='string'?rawDate:String(rawDate||'')),p=parseNumeric(rawPrice),v=parseNumeric(rawVolume);
+     if(!d||p===null||p<0)continue;
+     daily.push({date:d,referencePrice:p,...(v!==null&&v>=0?{volume:v}:{})});
+    }
+    if(daily.length>=2&&daily.length>=Math.ceil(val.length*.65))results.push(daily);
+   }
+   if(val.length<350)queue.push(...val.filter(x=>x&&typeof x==='object'));
+  }else queue.push(...Object.values(val).filter(x=>x&&typeof x==='object'));
+ }
+ if(!results.length)return [];
+ results.sort((a,b)=>b.length-a.length);
+ const byDay=new Map(results[0].map(x=>[x.date,x]));
+ return [...byDay.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-MAX_DAYS);
+}
+function marketDiagnostics(html){
+ const out={bytes:html.length,tableTags:(html.match(/<table\b/gi)||[]).length,hasDailyHeading:/일별시세/.test(html),hasFlight:html.includes('self.__next_f.push'),hasNextData:html.includes('__NEXT_DATA__')};
+ try{
+  const objs=require('./ipo-sources').flightObjects(html);
+  const keys=new Set();const queue=objs.slice();let checked=0;
+  while(queue.length&&checked++<60000){const v=queue.shift();if(!v||typeof v!=='object')continue;if(Array.isArray(v)){if(v.length<150)queue.push(...v)}else{for(const [key,value] of Object.entries(v)){if(/price|volume|trade|chart|daily|date|sise|stock/i.test(key))keys.add(key.slice(0,45));if(value&&typeof value==='object')queue.push(value)}}}
+  out.fields=[...keys].slice(0,35);
+ }catch(e){out.flightError=String(e.message).slice(0,65)}
+ return out;
+}
 function recentTrades(html){
  const list=[];
  for(const rows of tableRows(html)){
@@ -81,7 +126,7 @@ function parseMarketPage(html,code,expectedName=''){
  const h1=plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]||'');
  const normalize=s=>String(s).replace(/주식회사|\(주\)|㈜|\s/g,'').toLowerCase();
  if(expectedName&&!normalize(title).includes(normalize(expectedName))&&!normalize(h1).includes(normalize(expectedName)))throw Error('기업 식별 불일치');
- const daily=dailySeries(html),trades=recentTrades(html),stats=quotedStats(html);
+ const htmlDaily=dailySeries(html),flightDaily=htmlDaily.length?[]:marketFromHydration(html),daily=htmlDaily.length?htmlDaily:flightDaily,trades=recentTrades(html),stats=quotedStats(html);
  if(!daily.length&&!trades.length&&!Object.keys(stats).length)return {code,verified:false,status:'no_market_data',daily:[],trades:[],stats:{},sourceUrl:BASE+'/stock/'+code,source:'Npay 비상장 공개 일별시세'};
  return {code,verified:true,status:'available',daily,trades,stats,sourceUrl:BASE+'/stock/'+code,source:'Npay 비상장 공개 일별시세',observedAt:new Date().toISOString()};
 }
@@ -100,6 +145,7 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
    try{
     const response=await transport.get(BASE+'/stock/'+code+'?selectedTab=price');
     const fetched=parseMarketPage(response.text,code,name);
+    if(!fetched.daily.length&&Number(process.env.MARKET_DIAGNOSTICS||'1')===1){const detail=marketDiagnostics(response.text);console.info('[stock-market] '+JSON.stringify({code,foundDays:0,...detail}))}
     const merged=new Map((previous?.data?.daily||[]).map(x=>[x.date,x]));
     const seenAt=new Date(now()).toISOString();
     for(const row of fetched.daily){
@@ -122,4 +168,4 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
 }
 let shared;
 const current=()=>shared||(shared=createStore());
-module.exports={parseMarketPage,dailySeries,recentTrades,quotedStats,createStore,get:(c,n)=>current().get(c,n),peek:c=>current().peek(c),status:()=>current().status(),history:c=>current().history(c)};
+module.exports={parseMarketPage,dailySeries,marketFromHydration,recentTrades,quotedStats,createStore,get:(c,n)=>current().get(c,n),peek:c=>current().peek(c),status:()=>current().status(),history:c=>current().history(c)};
