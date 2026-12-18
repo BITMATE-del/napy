@@ -1,6 +1,7 @@
 'use strict';
 
 // Keep all IPO surfaces on one date/price projection of the collected records.
+const companyLogos=require('./stock-company-logos');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 const PHASES = [
@@ -72,7 +73,7 @@ function project(records = [], now = new Date()) {
       if (keys.has(key)) return;
       keys.add(key);
       const group = start > today ? '예정' : geometryEnd >= today && endKnown ? '진행' : '과거';
-      events.push({id:key,recordId:record.id,code,name:String(record.company),type,start,end:geometryEnd,endKnown,
+      events.push({id:key,recordId:record.id,code,name:String(record.company),logoUrl:companyLogos.get(code,record.company)||null,monogram:companyLogos.initial(record.company),type,start,end:geometryEnd,endKnown,
         period:period ? range(start, end) : start.replace(/-/g, '.'),price:price(record),ratio:record.institutionalCompetition || '-',
         group,sidebar:type === 'offer' && group !== '과거',daysUntil:Math.max(0,Math.round((Date.parse(start + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 86400000)),
         stale:!!record.stale,sourceUrl:sourceUrl(record.sourceUrl),sourceAt:formattedAt(record.sourceObservedAt || record.observedAt || record.updatedAt)});
@@ -100,7 +101,7 @@ function freshness(snapshot = {}) {
 
 function homeSidebar(snapshot = {}, now = new Date()) {
   const view = project(snapshot.records, now);
-  const cards = (entries, current) => entries.length ? entries.map((event, index) => '<div class="ipo-entry" style="--card-index:' + index + '"><div class="ipo-date">' + (current ? '청약중' : 'D-' + event.daysUntil) + ' <span>' + esc(event.start.slice(5).replace('-', '.')) + (current ? ' 진행' : ' 예정') + '</span></div><a class="ipo-entry-card" href="/service/ipo/' + encodeURIComponent(event.code) + '"><span class="ipo-symbol">▦</span><span class="ipo-card-info"><strong>' + esc(event.name) + '</strong><small>공모가 ' + esc(event.price) + '</small><small>기관경쟁률 ' + esc(event.ratio) + '</small></span><span class="ipo-arrow">›</span></a></div>').join('') : '<div class="ipo-entry-empty">' + (current ? '현재 진행중인 청약이 없어요' : '확인된 청약예정 종목이 없어요') + '</div>';
+  const cards = (entries, current) => entries.length ? entries.map((event, index) => '<div class="ipo-entry" style="--card-index:' + index + '"><div class="ipo-date">' + (current ? '청약중' : 'D-' + event.daysUntil) + ' <span>' + esc(event.start.slice(5).replace('-', '.')) + (current ? ' 진행' : ' 예정') + '</span></div><a class="ipo-entry-card" href="/service/ipo/' + encodeURIComponent(event.code) + '">' + companyLogos.icon(event.code,event.name) + '<span class="ipo-card-info"><strong>' + esc(event.name) + '</strong><small>공모가 ' + esc(event.price) + '</small><small>기관경쟁률 ' + esc(event.ratio) + '</small></span><span class="ipo-arrow">›</span></a></div>').join('') : '<div class="ipo-entry-empty">' + (current ? '현재 진행중인 청약이 없어요' : '확인된 청약예정 종목이 없어요') + '</div>';
   return '<aside class="ipo-sidebar" id="ipo"><div class="ipo-head"><h2>다가오는 청약 종목</h2><a href="/service/ipo">IPO 캘린더 보기</a></div><div class="ipo-switch"><button data-ipo="current">청약진행중 ' + view.ongoing.length + '</button><button class="active" data-ipo="next">청약예정 ' + view.upcoming.length + '</button></div><div id="ipo-sidebar-list" class="ipo-transition-viewport" aria-live="polite"><div class="ipo-transition-panel" data-panel="current">' + cards(view.ongoing, true) + '</div><div class="ipo-transition-panel is-active" data-panel="next">' + cards(view.upcoming, false) + '</div></div><a class="ipo-more" href="/service/ipo">종목 더보기 ❯</a><p style="font-size:11px;color:#89939d;line-height:1.6;margin:12px 0 0">' + esc(freshness(snapshot)) + '</p></aside>';
 }
 
