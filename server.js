@@ -579,7 +579,7 @@ function send(res,status,body,type='text/plain; charset=utf-8',head=false){if(ty
 ipoEngine.start();
 try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] initial reconcile',e.message)}
 const catalogTimer=setInterval(()=>{try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] periodic reconcile',e.message)}},15*60*1000);catalogTimer.unref();
-companyLogos.start(()=>ipoEngine.snapshot(3000).records||[]);
+companyLogos.start(()=>{const snap=ipoEngine.snapshot(3000),up=ipoPresentation.project(snap.records).upcoming,ongoing=ipoPresentation.project(snap.records).ongoing;return [...up,...ongoing].map(e=>({code:e.code,company:e.name})).concat(snap.records||[])});
 console.info('[stock-logos] '+JSON.stringify({event:'seeded',...companyLogos.status()}));
 stockEnrichment.start();
 // Warm the most commonly viewed public charts without delaying the web server.
