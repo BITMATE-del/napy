@@ -1,6 +1,7 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const FILE=process.env.FOOTER_SETTINGS_PATH||'/data/footer-settings.json';
+const ASSET_DIR=process.env.FOOTER_ASSET_DIR||'/data/footer-assets';
 const NAV=[['이용약관','/terms'],['서비스 운영정책','/policy'],['개인정보처리방침','/privacy'],['투자 유의 안내','/service/guide'],['회사소개','/company'],['채용공고','/careers']];
 const navFields=NAV.flatMap((_,i)=>['nav'+(i+1)+'Label','nav'+(i+1)+'Url']);
 const fields=['brandName','brandMark','brandImageUrl','companyName','representative','registration','phone','address','copyright','accreditationTitle','accreditationUrl','accreditationImageUrl',...navFields];
@@ -20,10 +21,10 @@ function validate(o={}){
  }
  for(const field of navFields.filter(x=>x.endsWith('Url'))){const url=safeLink(result[field]);if(url===null)throw Error('메뉴 연결주소가 올바르지 않습니다.');result[field]=url}
  for(const field of ['brandImageUrl','accreditationUrl','accreditationImageUrl']){
-  const url=safeUrl(result[field]);if(url===null)throw Error('이미지/인증 주소는 HTTPS 주소만 입력해 주세요.');
-  result[field]=url;
+  const url=safeUrl(result[field]);if(url===null&&!((field==='brandImageUrl'&&result[field]==='/api/footer-asset/brand')||(field==='accreditationImageUrl'&&result[field]==='/api/footer-asset/badge')))throw Error('이미지/인증 주소는 HTTPS 주소만 입력해 주세요.');
+  result[field]=url===null?result[field]:url;
  }
- for(const k of ['brandImageUrl','accreditationImageUrl'])if(result[k]&&!/\.(?:png|jpe?g|webp)(?:\?|$)/i.test(result[k]))throw Error('로고·인증 이미지는 PNG, JPG, WEBP 형식만 등록해 주세요.');
+ for(const k of ['brandImageUrl','accreditationImageUrl'])if(result[k]&&!result[k].startsWith('/api/footer-asset/')&&!/\.(?:png|jpe?g|webp)(?:\?|$)/i.test(result[k]))throw Error('로고·인증 이미지는 PNG, JPG, WEBP 형식만 등록해 주세요.');
  if(result.brandMark.length>2)throw Error('브랜드 마크는 2글자 이내로 설정해 주세요.');
  return result;
 }
@@ -32,6 +33,34 @@ function createStore(filename=FILE){
  function load(){if(state)return state;try{state=validate({...DEFAULTS,...JSON.parse(fs.readFileSync(filename,'utf8'))})}catch(e){if(e.code!=='ENOENT')console.warn('[footer-settings] fallback',e.message);state={...DEFAULTS}}return state}
  function save(input){const updated=validate(input);fs.mkdirSync(path.dirname(filename),{recursive:true});const tmp=filename+'.'+process.pid+'.tmp';fs.writeFileSync(tmp,JSON.stringify(updated),{mode:0o600});fs.renameSync(tmp,filename);state=updated;return state}
  return {load,save};
+}
+function imageType(bytes){
+ if(!Buffer.isBuffer(bytes)||!bytes.length||bytes.length>850000)throw Error('로고 파일은 800KB 이하로 등록해 주세요.');
+ if(bytes.length>=8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return {ext:'png',mime:'image/png'};
+ if(bytes.length>=3&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return {ext:'jpg',mime:'image/jpeg'};
+ if(bytes.length>=12&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP')return {ext:'webp',mime:'image/webp'};
+ throw Error('PNG · JPG · WEBP 이미지만 업로드할 수 있습니다.');
+}
+function saveAsset(kind,bytes){
+ if(!['brand','badge'].includes(kind))throw Error('이미지 종류가 올바르지 않습니다.');
+ const {ext}=imageType(bytes);
+ fs.mkdirSync(ASSET_DIR,{recursive:true});
+ const hash=crypto.createHash('sha256').update(bytes).digest('hex').slice(0,22);
+ const name=kind+'-'+hash+'.'+ext,pathName=path.join(ASSET_DIR,name),temp=pathName+'.'+process.pid+'.tmp';
+ fs.writeFileSync(temp,bytes,{mode:0o600});fs.renameSync(temp,pathName);
+ const pointer=path.join(ASSET_DIR,kind+'.json'),ptrTmp=pointer+'.'+process.pid+'.tmp';
+ fs.writeFileSync(ptrTmp,JSON.stringify({name}),{mode:0o600});fs.renameSync(ptrTmp,pointer);
+ return '/api/footer-asset/'+kind;
+}
+function serveAsset(req,res,kind){
+ if(!['brand','badge'].includes(kind)){res.writeHead(404);return res.end()}
+ try{
+  const data=JSON.parse(fs.readFileSync(path.join(ASSET_DIR,kind+'.json'),'utf8'));
+  if(!/^(?:brand|badge)-[a-f0-9]{22}\.(?:png|jpg|webp)$/.test(data.name))throw Error('Invalid asset');
+  const b=fs.readFileSync(path.join(ASSET_DIR,data.name)),type=imageType(b);
+  res.writeHead(200,{'Content-Type':type.mime,'Content-Length':b.length,'Cache-Control':'public,max-age=3600','X-Content-Type-Options':'nosniff'});
+  return res.end(req.method==='HEAD'?undefined:b);
+ }catch{res.writeHead(404,{'Cache-Control':'no-store'});return res.end()}
 }
 const store=createStore();
 function publicFooter(){
@@ -48,7 +77,7 @@ function adminView(csrf='',error=''){
  const v=store.load();
  const labels={brandName:'푸터 로고명',brandMark:'원형 로고 문자 (최대 2글자)',brandImageUrl:'브랜드 로고 이미지 주소',companyName:'회사명',representative:'대표자명',registration:'사업자등록번호',phone:'고객센터 번호',address:'회사 주소',copyright:'저작권 표기',accreditationTitle:'인증/등록 표시 문구',accreditationUrl:'인증 정보 연결 주소',accreditationImageUrl:'인증 배지 이미지 주소',...Object.fromEntries(navFields.map(k=>[k, '하단 메뉴 '+k.match(/nav(\d+)/)[1]+(k.endsWith('Label')?' 이름':' 주소')]))};
  const fieldsHtml=fields.map(key=>'<label class="footer-edit-field"><span>'+labels[key]+'</span><input type="text" name="'+key+'" maxlength="'+(key==='address'?250:key.includes('Url')?500:110)+'" value="'+esc(v[key])+'" placeholder="'+(key==='companyName'?'사업자명 등록':key==='accreditationTitle'?'확인된 등록·인증 정보만 입력':'')+'"></label>').join('');
- return '<div class="auth-admin footer-admin"><nav class="sec-menu"><a href="/ADMIN">회원관리</a><a href="/ADMIN/securities">종목관리</a><a href="/ADMIN/footer-settings">푸터 설정</a></nav><h1>홈페이지 푸터 편집</h1><p>원본과 같은 3열 레이아웃을 유지하면서 왼쪽 로고·중앙 회사정보·우측 인증 영역을 수정할 수 있습니다. 입력하지 않은 항목은 홈페이지에 표시하지 않습니다.</p>'+(error?'<p class="auth-error">'+esc(error)+'</p>':'')+'<form action="/ADMIN/footer-settings" method="post"><input type="hidden" name="_csrf" value="'+esc(csrf)+'"><div class="footer-edit-fields">'+fieldsHtml+'</div><button class="footer-edit-save" type="submit">저장 후 사이트 반영</button></form><p class="footer-edit-alert">원본 기업의 사업자정보·금융위원회 인증을 자사 정보처럼 게시하지 마세요. 실제 등록 내용만 공개됩니다.</p></div><style>.footer-admin{max-width:1080px}.footer-edit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:25px 0}.footer-edit-field{display:grid;gap:7px;font-size:13px;color:#59646f}.footer-edit-field input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d9dfe3;border-radius:5px;background:white;color:#1c2730;font:inherit}.footer-edit-save{background:#18242c;color:#fff;border:none;border-radius:6px;padding:12px 24px;font-weight:650;cursor:pointer}.footer-edit-alert{font-size:12px;color:#89939b;line-height:1.7;margin-top:20px}@media(max-width:700px){.footer-edit-fields{grid-template-columns:1fr}}</style>';
+ return '<div class="auth-admin footer-admin"><nav class="sec-menu"><a href="/ADMIN">회원관리</a><a href="/ADMIN/securities">종목관리</a><a href="/ADMIN/footer-settings">푸터 설정</a></nav><h1>홈페이지 푸터 편집</h1><p>원본과 같은 3열 레이아웃을 유지하면서 왼쪽 로고·중앙 회사정보·우측 인증 영역을 수정할 수 있습니다. 입력하지 않은 항목은 홈페이지에 표시하지 않습니다.</p>'+(error?'<p class="auth-error">'+esc(error)+'</p>':'')+'<form action="/ADMIN/footer-settings" method="post" enctype="multipart/form-data"><input type="hidden" name="_csrf" value="'+esc(csrf)+'"><div class="footer-edit-fields">'+fieldsHtml+'</div><div class="footer-edit-fields"><label class="footer-edit-field"><span>브랜드 로고 파일 선택 (PNG·JPG·WEBP)</span><input type="file" name="footerBrandFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg"></label><label class="footer-edit-field"><span>등록/인증 배지 이미지 파일 선택 (확인된 경우에만)</span><input type="file" name="footerBadgeFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg"></label></div><button class="footer-edit-save" type="submit">저장 후 사이트 반영</button></form><p class="footer-edit-alert">원본 기업의 사업자정보·금융위원회 인증을 자사 정보처럼 게시하지 마세요. 실제 등록 내용만 공개됩니다.</p></div><style>.footer-admin{max-width:1080px}.footer-edit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:25px 0}.footer-edit-field{display:grid;gap:7px;font-size:13px;color:#59646f}.footer-edit-field input{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #d9dfe3;border-radius:5px;background:white;color:#1c2730;font:inherit}.footer-edit-save{background:#18242c;color:#fff;border:none;border-radius:6px;padding:12px 24px;font-weight:650;cursor:pointer}.footer-edit-alert{font-size:12px;color:#89939b;line-height:1.7;margin-top:20px}@media(max-width:700px){.footer-edit-fields{grid-template-columns:1fr}}</style>';
 }
 const css=`<style id="editable-footer-fidelity">
 .reference-footer .footer-brand-image{width:26px;height:26px;object-fit:contain;flex:0 0 26px}.reference-footer .footer-company-details{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:0 0 9px!important;color:#9ca5ad!important;font-size:12px;line-height:1.65}
@@ -62,4 +91,4 @@ const css=`<style id="editable-footer-fidelity">
 .reference-footer .footer-accreditation img{width:32px;height:32px;object-fit:contain;flex:0 0 32px}
 @media(max-width:750px){.reference-footer .reference-footer-side{display:block!important}.reference-footer .footer-company-details span+span:before{margin:0 8px}}
 </style>`;
-module.exports={css,createStore,store,publicFooter,adminView,validate};
+module.exports={css,createStore,store,publicFooter,adminView,validate,imageType,saveAsset,serveAsset};
