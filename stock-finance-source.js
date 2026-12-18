@@ -29,7 +29,7 @@ function tableFor(html,title){
  for(let i=0;i<heads.length;i++){
   if(plain(heads[i][1])!==title)continue;
   const start=heads[i].index+heads[i][0].length;
-  const next=heads.slice(i+1).find(x=>x.index>start);
+  const level=Number(heads[i][0].match(/^<h([1-4])/i)?.[1]||2);const next=heads.slice(i+1).find(x=>x.index>start&&Number(x[0].match(/^<h([1-4])/i)?.[1]||4)<=level);
   const area=html.slice(start,Math.min(next?.index||Infinity,start+70000));
   const match=area.match(/<table\b[^>]*>[\s\S]*?<\/table>/i);
   if(match)return extractRows(match[0]);
