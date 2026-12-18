@@ -350,6 +350,20 @@ function homeAccountCard(req){
  const active=securities.holdings(db,ctx.user.id).filter(x=>x.qty>0);
  return '<section class="ipo-user-card" aria-label="내 마이페이지"><div class="ipo-user-card-title"><strong>'+escape(ctx.user.name||ctx.user.username)+'님의 마이페이지</strong><a href="/account">자세히 보기 ›</a></div><div class="ipo-user-card-info">보유 종목 <b>'+active.length+'개</b></div><a class="ipo-user-card-cta" href="/account">보유 종목 확인하기</a></section>';
 }
+function publicCatalog(query){
+ const q=String(query.get('q')||'').normalize('NFKC').toLocaleLowerCase('ko-KR').trim().slice(0,80);
+ const category=String(query.get('category')||query.get('theme')||'').trim().slice(0,60);
+ const sort=String(query.get('sort')||'name');
+ const limit=Math.min(100,Math.max(1,Number(query.get('limit'))||30));
+ const requested=Number(query.get('page'));const pageNumber=Number.isInteger(requested)&&requested>0?requested:1;
+ let data;try{data=referenceCatalog.all(auth.load())}catch{data=referenceCatalog.all({})}
+ if(q)data=data.filter(x=>[x.name,x.code,x.englishName||''].some(v=>String(v||'').normalize('NFKC').toLocaleLowerCase('ko-KR').includes(q)));
+ if(category&&category!=='전체'&&category!=='비상장주식')data=data.filter(x=>x.category===category||(Array.isArray(x.categories)&&x.categories.includes(category)));
+ if(sort==='name')data=data.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko'));
+ const count=data.length,pages=Math.max(1,Math.ceil(count/limit)),currentPage=Math.min(pageNumber,pages);
+ const items=data.slice((currentPage-1)*limit,currentPage*limit).map(x=>({name:x.name,code:x.code,englishName:x.englishName||null,category:x.category||'미분류',market:x.market||'미확인',price:x.price||'미제공',change:x.change||'미제공',sourceUrl:x.sourceUrl||null,sourceUpdatedAt:x.asOf||null,detailUrl:'/stock/'+encodeURIComponent(x.code)}));
+ return {count,pages,page:currentPage,limit,category:category||'전체',items,asOf:'저장된 공개자료 기준',live:false};
+}
 function unifiedSearch(q,limit=30){
  const term=String(q||'').normalize('NFKC').trim().toLocaleLowerCase('ko-KR').slice(0,70);
  if(!term)return {items:[],count:0};
@@ -395,6 +409,7 @@ function relocateHomeReports(html){
 function homePage(req){let result=home.replace(/href="#ranking"/g,'href="/stock/rank"').replace(/href="#ipo-calendar"/g,'href="/service/ipo"').replace(/href="#ipo"/g,'href="/service/ipo"').replace(/href="#news"/g,'href="/news"').replace(/href="#reports"/g,'href="/reports"').replace(/href="#themes"/g,'href="/themes"').replace(/href="#discussion"/g,'href="/discussion"').replace(/href="#hot"/g,'href="/discussion"').replace(/href="#tips"/g,'href="/introduction"');result=result.replace('id="all-stock"','id="all-stock" onclick="location.href=\'/stock/rank\'"');result=result.replace("$('#all-stock').onclick=()=>{sort='cap';renderRank();$('#ranking').scrollIntoView({behavior:'smooth'})};","$('#all-stock').onclick=()=>location.assign('/stock/rank');");result=result.replace(/function openDetail\(d\)\{[\s\S]*?\}\s*\$\('#close-detail'\)/,"function openDetail(d){location.assign('/stock/'+encodeURIComponent(d.code))}\n$('#close-detail')");result=result.replace(/<header class="header">[\s\S]*?<\/header>/,header('/'));result=result.replace('</head>',webFont+extra+designV2+footerStyles+auth.css+securities.css+headerAccountSlot+originalFontPreference+homeReferenceFold+referenceBrandComparison+layoutGeometryFix+referenceTypographyAudit+homeAccountCss+legibilityPass+editorialRefinement+'</head>');try{result=result.replace('</main>',securities.teaser(auth.load())+'</main>')}catch{}const ipoSnapshot=ipoEngine.snapshot(3000);result=result.replace(/<aside class="ipo-sidebar" id="ipo">[\s\S]*?<\/aside>/,ipoPresentation.homeSidebar(ipoSnapshot));result=result.replace('<aside class="ipo-sidebar" id="ipo">','<aside class="ipo-sidebar" id="ipo">'+homeAccountCard(req));result=result.replace(/<section class="sec" id="ipo-calendar">[\s\S]*?<\/section>/,'<section class="sec" id="ipo-calendar"><div class="sectop"><h2>공모주 일정</h2><a class="more" href="/service/ipo">IPO 캘린더 보기 ›</a></div><p class="notice">'+ipoPresentation.esc(ipoPresentation.freshness(ipoSnapshot))+'</p></section>');return relocateHomeReports(result).replace('</body>',globalSearchScript+'</body>')}
 function respond(req,res){let u;try{u=new URL(req.url,'http://localhost');decodeURIComponent(u.pathname)}catch{return send(res,400,'Bad request')};if(auth.isRoute(u.pathname))return auth.handle(req,res,u,page).catch(e=>{console.error('Authentication route error',e.code||e.message);if(!res.headersSent)send(res,500,'요청 처리 중 오류가 발생했습니다.');else res.end()});if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,'Method Not Allowed');if(u.pathname==='/health')return send(res,200,'ok','text/plain');
 if(u.pathname==='/api/search'){const result=unifiedSearch(u.searchParams.get('q'),30);return send(res,200,JSON.stringify(result),'application/json; charset=utf-8',req.method==='HEAD')}
+if(u.pathname==='/api/stocks'){return send(res,200,JSON.stringify(publicCatalog(u.searchParams)),'application/json; charset=utf-8',req.method==='HEAD')}
 if(u.pathname==='/api/ipo/health')return send(res,200,JSON.stringify(ipoEngine.health()),'application/json; charset=utf-8',req.method==='HEAD');
 if(u.pathname==='/api/ipo/status')return send(res,200,JSON.stringify(ipoEngine.health()),'application/json; charset=utf-8',req.method==='HEAD');
 if(u.pathname==='/api/ipo/calendar'){const snapshot=ipoEngine.snapshot(3000),data=ipoPresentation.project(snapshot.records);return send(res,200,JSON.stringify({updatedAt:snapshot.updatedAt,today:data.today,events:data.events,ongoing:data.ongoing,upcoming:data.upcoming}),'application/json; charset=utf-8',req.method==='HEAD')}
