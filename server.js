@@ -444,7 +444,7 @@ function ipoHomepagePanels(snapshot){
  const rows=(snapshot.records||[]).filter(x=>x&&typeof x.company==='string'&&x.company.trim());
  const names={underwriter:'주관사 선정',tech:'기술평가 통과',review:'상장심사 청구',approved:'상장심사 승인',filed:'증권신고서 제출',forecast:'수요예측',offer:'공모청약',listing:'상장 예정',listed:'상장 완료'};
  const when=x=>x.reviewDate||x.approvalDate||x.approvedDate||x.filingDate||x.forecastStart||x.subscriptionStart||x.listingDate||'';
- const date=x=>/^20\\d\\d-\\d\\d-\\d\\d$/.test(x||'')?x.replaceAll('-','.'):'';
+ const date=x=>/^20\d\d-\d\d-\d\d$/.test(x||'')?x.replaceAll('-','.'):'';
  const href=x=>'/service/ipo/'+encodeURIComponent(x.code||String(x.id||'').replace(/^ipo:/,''));
  const prep=rows.filter(x=>['underwriter','tech','review','approved','filed'].includes(x.phase)||x.reviewDate||x.approvalDate).sort((a,b)=>String(when(b)).localeCompare(String(when(a)))).slice(0,4);
  const picks=prep.length?prep:rows.filter(x=>x.phase!=='listed').slice(0,4);
