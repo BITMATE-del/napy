@@ -5,6 +5,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {createTransport}=require('./ipo-http');
 const {flightObjects}=require('./ipo-sources');
 const catalog=require('./reference-catalog');
+const css='<style id="company-identity-logos">.ipo-company-mark{width:42px;height:42px;min-width:42px;flex:0 0 42px;display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;background:#f2f5f7;border:1px solid #e8ecef;color:#445967;vertical-align:middle}.ipo-company-mark img{display:block;width:100%;height:100%;object-fit:contain;background:white}.ipo-company-mark img[hidden],.ipo-company-mark [hidden]{display:none!important}.ipo-company-monogram{display:grid;place-items:center;width:100%;height:100%;font-size:12px;font-weight:750;letter-spacing:-.6px;white-space:nowrap;color:#4c6070;background:linear-gradient(140deg,#eef4f6,#e1e9ec)}.ipo-company-monogram .company-logo-fallback{font:inherit;color:inherit;white-space:nowrap}.ipo-entry-card>.ipo-company-mark,.ipo-side-card>.ipo-company-mark{margin:0!important}.ipo-volume-item>.ipo-company-mark{width:40px;height:40px;min-width:40px;flex-basis:40px}.ipo-preparing-card .ipo-company-mark{width:50px;height:50px;margin:5px auto 13px}.ipo-spotlight-card .ipo-company-mark{width:36px;height:36px}.ipo-company-page .ipo-company-mark{width:58px;height:58px;margin-right:16px}.ipo-company-header-identity{display:flex;gap:15px;align-items:center}.ipo-company-header-identity h1{margin:0}.detail-identity .ipo-company-mark,.rich-stock-top .ipo-company-mark{width:50px;height:50px;flex-basis:50px}.ipo-company-mark[data-stock-code]:hover{border-color:#d3dce0}@media(max-width:780px){.ipo-company-page .ipo-company-mark{width:46px;height:46px;flex-basis:46px}} </style>';
 const FILE=process.env.STOCK_LOGO_CACHE_PATH||'/data/stock-logo-registry.json';
 const RECHECK=14*24*3600000,RETRY=24*3600000;
 const CODE=/^[A-Z0-9]{6}$/;
@@ -100,4 +101,4 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
 }
 let shared;
 const current=()=>shared||(shared=createStore());
-module.exports={createStore,logoFromPublicPage,initial,fallback,get:(c,n)=>current().get(c,n),icon:(c,n,o)=>current().icon(c,n,o),set:(c,n,u,s)=>current().set(c,n,u,s),discover:(c,n)=>current().discover(c,n),status:()=>current().status(),start:p=>current().start(p)};
+module.exports={css,createStore,logoFromPublicPage,initial,fallback,get:(c,n)=>current().get(c,n),icon:(c,n,o)=>current().icon(c,n,o),set:(c,n,u,s)=>current().set(c,n,u,s),discover:(c,n)=>current().discover(c,n),status:()=>current().status(),start:p=>current().start(p)};
