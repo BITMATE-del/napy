@@ -44,11 +44,27 @@ function render(code){
     sourceNotice(container,data);
     empty.replaceWith(container);
    }
+   function renderNews(news){
+    if(!Array.isArray(news)||!news.length)return;
+    const box=document.querySelector('#rich-panel-0 .rich-stock-news');
+    if(!box)return;
+    const links=Array.from(box.querySelectorAll('a')).map(a=>a.href);
+    for(const entry of news){
+     if(!entry||!entry.title||!entry.url||links.includes(entry.url))continue;
+     const a=document.createElement('a');a.className='rich-stock-news-row';a.href=entry.url;a.target='_blank';a.rel='noopener noreferrer';
+     const wrap=document.createElement('div'),heading=document.createElement('strong'),small=document.createElement('small');
+     const kind=document.createElement('em');kind.textContent='뉴스';heading.append(kind,document.createTextNode(' '+entry.title));
+     small.textContent='공개 기업뉴스'+(entry.date?' · '+entry.date:'');
+     wrap.append(heading,small);a.append(wrap);box.append(a);links.push(entry.url);
+    }
+    const empty=box.querySelector('.rich-stock-empty');if(box.querySelector('a'))empty?.remove();
+   }
    fetch('/api/stocks/financial?code='+encodeURIComponent(code),{credentials:'same-origin'})
     .then(r=>r.json())
     .then(result=>{
      if(!result.available||!result.data)return;
      for(const panel of panels)renderData(panel,result.data[panel.key],result.data);
+     renderNews(result.data.news);
     })
     .catch(()=>{});
   })();</script>`;
