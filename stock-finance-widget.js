@@ -44,6 +44,16 @@ function render(code){
     sourceNotice(container,data);
     empty.replaceWith(container);
    }
+   function renderFacts(facts){
+    if(!facts||typeof facts!=='object')return;
+    const box=document.querySelector('#rich-panel-3 .rich-stock-facts');if(!box)return;
+    const existing=new Set(Array.from(box.querySelectorAll('dt')).map(x=>x.textContent));
+    for(const [label,value] of Object.entries(facts)){
+     if(!value||existing.has(label)||!['설립일','대표자','산업','주요산업','기업형태','종업원수','홈페이지','본사주소','계열사'].includes(label))continue;
+     const line=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+     dt.textContent=label;dd.textContent=value;line.append(dt,dd);box.append(line);
+    }
+   }
    function renderNews(news){
     if(!Array.isArray(news)||!news.length)return;
     const box=document.querySelector('#rich-panel-0 .rich-stock-news');
@@ -65,6 +75,7 @@ function render(code){
      if(!result.available||!result.data)return;
      for(const panel of panels)renderData(panel,result.data[panel.key],result.data);
      renderNews(result.data.news);
+     renderFacts(result.data.companyFacts);
     })
     .catch(()=>{});
   })();</script>`;
