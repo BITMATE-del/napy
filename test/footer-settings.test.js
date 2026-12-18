@@ -1,9 +1,9 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const footer=require('../footer-settings');
-test('reference footer keeps three zones, six policy links and no foreign company credentials',()=>{
+test('footer shows brand and links without the unused right-side accreditation placeholder',()=>{
  const rendered=footer.publicFooter();
- assert.match(rendered,/footer-logo-column/);assert.match(rendered,/reference-footer-body/);assert.match(rendered,/reference-footer-side/);
+ assert.match(rendered,/footer-logo-column/);assert.match(rendered,/reference-footer-body/);assert.doesNotMatch(rendered,/reference-footer-side|footer-accreditation-placeholder|footer-company-details-placeholder|footer-address-placeholder/);
  assert.equal((rendered.match(/class="footer-links"/g)||[]).length,1);
  assert.equal((rendered.match(/<nav class="footer-links"[\s\S]*?<\/nav>/g)?.[0].match(/<a /g)||[]).length,6);
  assert.doesNotMatch(rendered,/696-86-03457|금융위원회 혁신금융서비스 사업자|네이버페이비상장/);
@@ -19,19 +19,19 @@ test('admin footer config persists and renders only configured business fields',
   assert.throws(()=>store.save({brandName:'X',accreditationImageUrl:'https://example.com/evil.html'}),/PNG/);
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
-test('footnote editor includes every identity and optional certification input',()=>{
+test('footer editor exposes editable logo, company details and all navigation fields',()=>{
  const html=footer.adminView('token');
- for(const field of ['brandName','brandImageUrl','companyName','representative','registration','phone','address','copyright','accreditationTitle','accreditationUrl','accreditationImageUrl']){
+ for(const field of ['brandName','brandImageUrl','companyName','representative','registration','phone','address','copyright','nav1Label','nav1Url','nav6Label','nav6Url']){
   assert.ok(html.includes('name="'+field+'"'),field+' missing');
  }
  assert.match(html,/name="_csrf" value="token"/);
 });
 
-test('admin can attach footer brand and verified badge artwork through native file pickers',()=>{
+test('footer editor supports uploaded brand logo, while no longer displaying badge picker',()=>{
  const form=footer.adminView('testtoken');
  assert.match(form,/enctype="multipart\/form-data"/);
  assert.match(form,/name="footerBrandFile"/);
- assert.match(form,/name="footerBadgeFile"/);
+ assert.doesNotMatch(form,/name="footerBadgeFile"/);
  assert.match(form,/name="brandImageUrl"/);
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR8cAAAAASUVORK5CYII=','base64');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'footer-art-test-'));
