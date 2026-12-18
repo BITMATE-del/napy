@@ -5,7 +5,7 @@ const standaloneAdmin=require('./admin-shell');
 const ipoEngine=require('./ipo-engine');
 const ipoAdmin=require('./ipo-admin');
 const stockCatalog=require('./stock-catalog-engine').getCatalog();
-const stockEnrichment=require('./stock-enrichment-engine').getEngine();
+const getStockEnrichment=()=>require('./stock-enrichment-engine').getEngine();
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const FILE=process.env.AUTH_DATA_PATH||'/data/members.json.aes';
@@ -42,7 +42,7 @@ function adminLoginView(message=''){return '<section class="admin-login"><span>�
 function loginView(m=''){return '<section class="auth-card"><h1>로그인</h1><p class="auth-subtitle">아이디와 비밀번호를 입력해 주세요.</p>'+err(m)+'<form method="post" action="/login">'+field('아이디','username')+field('비밀번호','password','password')+'<button class="auth-primary">로그인</button></form><p class="auth-footer">계정이 없으신가요? <a href="/register">회원가입</a></p></section>'}
 function profileView(x){const pairs=[['아이디',x.username],['이름',x.name],['생년월일',x.dob],['전화번호',x.phone],['증권사',x.broker],['증권계좌번호',x.account],['가입일',x.created.slice(0,10)]];return '<section class="auth-card auth-profile"><h1>내 정보</h1><dl>'+pairs.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+'<p><a href="/account">공모주 마이페이지 ›</a></p>'+(x.role==='admin'?'<a href="/ADMIN">관리자 페이지 ›</a>':'')+'</section>'}
 function enrichmentAdminView(){
- const data=stockEnrichment.status(),c=data.coverage||{},sum=data.financialCache||{};
+ const data=getStockEnrichment().status(),c=data.coverage||{},sum=data.financialCache||{};
  const nav='<nav class="sec-menu"><a href="/ADMIN">회원관리</a><a href="/ADMIN/securities">종목관리</a><a href="/ADMIN/stock-enrichment">정보 수집 현황</a><a href="/ADMIN/stocks-history">종목 변경이력</a><a href="/ADMIN/stock-enrichment">정보 수집 현황</a></nav>';
  const metrics=[['전체 대상',data.total||0],['정보 확보',Number(c.complete||0)+Number(c.partial||0)],['수집 대기',c.pending||0],['빈 자료',c.empty||0],['수집 오류',c.error||0]];
  const top='<div class="auth-admin-top"><h1>종목 정보 자동 수집</h1><a href="/ADMIN/stock-enrichment">새로고침</a></div><p>수집한 정보는 종목코드별로 비교하여 저장합니다. 외부 데이터 제공처의 이용조건·접근 정책에 따라 일부 종목은 수집되지 않을 수 있습니다.</p>';
