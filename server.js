@@ -268,7 +268,7 @@ function rank(query){
  for(let i=Math.max(1,pg-3);i<=Math.min(total,pg+3);i++)controls.push('<a href="'+href(i)+'" class="'+(i===pg?'current':'')+'" aria-current="'+(i===pg?'page':'false')+'">'+i+'</a>');
  if(pg<total)controls.push('<a href="'+href(pg+1)+'">다음 ›</a>');
  const css='<style>.stock-result-count{font-size:13px;color:#8d969e;margin:20px 0}.stock-page-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:29px 0}.stock-page-nav a{text-decoration:none;border:1px solid #dce1e5;border-radius:5px;padding:8px 11px;color:#59656e;font-size:13px}.stock-page-nav a.current{color:#fff;background:#273039;border-color:#273039}.list-company-icon{overflow:hidden}.list-company-icon img{width:100%;height:100%;object-fit:contain}</style>';
- return page('종목 순위',css+note+'<div class="ranking-title"><h2>종목 순위</h2><span>종목명·코드 공개 자료 · 일부 가격은 2026.12.17 참고자료</span></div>'+
+ return page('종목 순위',css+note+'<div class="ranking-title"><h2>종목 순위</h2></div>'+
  '<div class="rank-filters">'+tabs.map(([k,t])=>'<a href="/stock/rank?sort='+k+'" class="'+(k===filter?'selected':'')+'">'+t+'</a>').join('')+'</div>'+
  '<p class="stock-result-count">'+(selectedCategory?escape(selectedCategory)+' · ':'')+'종목 '+selected.length.toLocaleString('ko-KR')+'개 · '+pg+' / '+total+'페이지</p>'+
  stockRows(selected.slice((pg-1)*size,pg*size),(pg-1)*size)+
