@@ -48,7 +48,9 @@ const header=body=>css+'<section class="ipo-my-root"><header class="ipo-my-top">
 function view(db,user){
  const records=securities.holdings(db,user.id).filter(x=>x.qty>0||x.reserved>0),active=records.filter(x=>x.qty>0);
  const cost=active.reduce((s,x)=>s+x.qty*x.avg,0);
- const offer=x=>{const row=ipoEngine.find(x.item.code);const price=Number(row?.offeringPrice);if(Number.isFinite(price)&&price>0)return price;const min=Number(x.item.priceMin),max=Number(x.item.priceMax);return min>0&&min===max?min:null};
+ const ipoRecords=ipoEngine.snapshot(3000).records||[];
+ const normalizeName=v=>String(v||'').normalize('NFKC').replace(/\s|\(주\)|㈜|주식회사/g,'').toLowerCase();
+ const offer=x=>{const row=ipoEngine.find(x.item.code)||ipoRecords.find(r=>normalizeName(r.company)===normalizeName(x.item.name));const price=Number(row?.offeringPrice);if(Number.isFinite(price)&&price>0)return price;const min=Number(x.item.priceMin),max=Number(x.item.priceMax);return min>0&&min===max?min:null};
  const hasQuotes=active.every(x=>offer(x)!==null);
  const marketValue=hasQuotes?active.reduce((s,x)=>s+x.qty*offer(x),0):null;
  const pnl=marketValue===null?null:marketValue-cost;
