@@ -101,6 +101,43 @@ function marketDiagnostics(html){
  }catch(e){out.flightError=String(e.message).slice(0,65)}
  return out;
 }
+function findFlightValue(html,key){
+ let objects;try{objects=require('./ipo-sources').flightObjects(html)}catch{return null}
+ const queue=objects.slice();let checked=0;
+ while(queue.length&&checked++<90000){
+  const v=queue.shift();if(!v||typeof v!=='object')continue;
+  if(Array.isArray(v)){if(v.length<400)queue.push(...v);continue}
+  if(Object.hasOwn(v,key))return v[key];
+  queue.push(...Object.values(v).filter(x=>x&&typeof x==='object'));
+ }
+ return null;
+}
+function marketStatsFromHydration(html){
+ const value=findFlightValue(html,'todayMarketPriceInformation');if(!value||typeof value!=='object'||Array.isArray(value))return {};
+ const map={referencePrice:'price',dayHigh:'todayHighestPrice',dayLow:'todayLowestPrice',volume:'todayTradingVolume',yearHigh:'highestPrice52Week',yearLow:'lowestPrice52Week'};
+ const out={};for(const [to,from]of Object.entries(map)){
+  const v=typeof value[from]==='number'?value[from]:n(value[from]);
+  if(v!==null&&Number.isFinite(v)&&v>=0&&((to==='volume')||v>0))out[to]=v;
+ }
+ return out;
+}
+function tradesFromHydration(html){
+ const source=findFlightValue(html,'tradeCompleteHistories');if(!Array.isArray(source))return [];
+ const dateKeys=['tradeCompleteAt','tradeCompletedAt','tradedAt','tradingDate','tradeDate','baseDate','datetime','createdAt','completedAt','tradeAt','date'];
+ const priceKeys=['price','tradePrice','tradingPrice','completedPrice','contractPrice','transactionPrice','marketPrice'];
+ const qtyKeys=['volume','tradeVolume','quantity','tradeQty','tradeQuantity','contractQuantity','stockCount','stockQuantity'];
+ const typeKeys=['tradeType','orderType','tradingType','transactionType'];
+ const first=(row,keys)=>keys.map(k=>row?.[k]).find(x=>x!==undefined&&x!==null);
+ const out=[];
+ for(const row of source){
+  if(!row||typeof row!=='object')continue;
+  const rawDate=String(first(row,dateKeys)||''),day=date(rawDate),time=rawDate.match(/(?:T|\s)([012]?\d):([0-5]\d)/),pr=first(row,priceKeys),vol=first(row,qtyKeys);
+  const p=typeof pr==='number'?pr:n(pr),q=typeof vol==='number'?vol:n(vol);
+  if(!day||!time||p===null||q===null||p<=0||q<=0)continue;
+  out.push({date:day,time:time[1].padStart(2,'0')+':'+time[2],price:p,quantity:q,orderType:String(first(row,typeKeys)||'체결').slice(0,40)});
+ }
+ return out.sort((a,b)=>(b.date+' '+b.time).localeCompare(a.date+' '+a.time)).slice(0,40);
+}
 function recentTrades(html){
  const list=[];
  for(const rows of tableRows(html)){
@@ -141,7 +178,7 @@ function parseMarketPage(html,code,expectedName=''){
  const h1=plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]||'');
  const normalize=s=>String(s).replace(/주식회사|\(주\)|㈜|\s/g,'').toLowerCase();
  if(expectedName&&!normalize(title).includes(normalize(expectedName))&&!normalize(h1).includes(normalize(expectedName)))throw Error('기업 식별 불일치');
- const htmlDaily=dailySeries(html),flightDaily=htmlDaily.length?[]:marketFromHydration(html),daily=htmlDaily.length?htmlDaily:flightDaily,trades=recentTrades(html),stats=quotedStats(html);
+ const htmlDaily=dailySeries(html),flightDaily=htmlDaily.length?[]:marketFromHydration(html),daily=htmlDaily.length?htmlDaily:flightDaily,tableTrades=recentTrades(html),trades=tableTrades.length?tableTrades:tradesFromHydration(html),stats={...marketStatsFromHydration(html),...quotedStats(html)};
  if(!daily.length&&!trades.length&&!Object.keys(stats).length)return {code,verified:false,status:'no_market_data',daily:[],trades:[],stats:{},sourceUrl:BASE+'/stock/'+code,source:'Npay 비상장 공개 일별시세'};
  return {code,verified:true,status:'available',daily,trades,stats,sourceUrl:BASE+'/stock/'+code,source:'Npay 비상장 공개 일별시세',observedAt:new Date().toISOString()};
 }
