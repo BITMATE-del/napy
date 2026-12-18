@@ -10,6 +10,7 @@ const FILE=process.env.STOCK_LOGO_CACHE_PATH||'/data/stock-logo-registry.json';
 const IMAGES=process.env.STOCK_LOGO_IMAGES_DIR||'/data/company-logos';
 const RECHECK=14*24*3600000,RETRY=24*3600000;
 const CODE=/^[A-Z0-9]{6}$/;
+const OWN_CODE=/^[A-Z0-9_-]{3,32}$/;
 const HOSTS=new Set(['static.ustockplus.com','ustock.naver.com','www.ustock.naver.com']);
 const KEY=/^(?:logoUrl|companyLogoUrl|corporateLogoUrl|logoImageUrl|stockLogoUrl|imageLogoUrl|stockImageUrl|logoImage|companyLogo|stockLogo|companyImageUrl|profileImageUrl)$/i;
 const full=new Map(catalog.FULL.filter(x=>x?.code&&x.logoUrl).map(x=>[x.code,{url:x.logoUrl,name:x.name,source:'public_catalog'}]));
@@ -60,14 +61,35 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
  let loaded=false,records=new Map(),inflight=new Map(),binaryJobs=new Map(),timer=null;
  function load(){if(loaded)return;loaded=true;try{const v=JSON.parse(fs.readFileSync(filename,'utf8'));if(v.version===1&&v.records)records=new Map(Object.entries(v.records).filter(([code,item])=>CODE.test(code)&&item&&typeof item==='object'))}catch(e){if(e.code!=='ENOENT')console.warn('[stock-logos] read failed',e.message)}}
  function persist(){try{fs.mkdirSync(path.dirname(filename),{recursive:true});const target=filename+'.'+process.pid+'.tmp';fs.writeFileSync(target,JSON.stringify({version:1,records:Object.fromEntries([...records].slice(-4000))}),{mode:0o600});fs.renameSync(target,filename);return true}catch(e){console.warn('[stock-logos] save failed',e.message);return false}}
- function set(code,name,url,source='manual'){load();code=String(code||'').toUpperCase();const checked=safeUrl(url);if(!CODE.test(code)||!checked)throw Error('Invalid logo code or URL');records.set(code,{name:String(name||''),url:checked,source,updatedAt:new Date(now()).toISOString(),checkedAt:now()});persist();return records.get(code)}
+ function set(code,name,url,source='manual'){load();code=String(code||'').toUpperCase();const checked=safeUrl(url);if(!OWN_CODE.test(code)||!checked)throw Error('Invalid logo code or URL');records.set(code,{name:String(name||''),url:checked,source,updatedAt:new Date(now()).toISOString(),checkedAt:now()});persist();return records.get(code)}
+ function validateUpload(bytes,declaredType=''){
+  if(!Buffer.isBuffer(bytes)||!bytes.length||bytes.length>800000)throw Error('로고 이미지는 800KB 이하로 선택해 주세요.');
+  const type=identify(bytes);
+  if(!type)throw Error('PNG, JPG, WEBP, GIF 이미지 파일만 등록할 수 있습니다.');
+  if(declaredType&&!['image/png','image/jpeg','image/webp','image/gif','application/octet-stream'].includes(declaredType))throw Error('지원하지 않는 이미지 파일 형식입니다.');
+  return type;
+ }
+ function upload(code,name,bytes,mime=''){
+  load();code=String(code||'').toUpperCase();
+  if(!OWN_CODE.test(code))throw Error('종목코드가 올바르지 않습니다.');
+  const type=validateUpload(bytes,mime);
+  const digest=crypto.createHash('sha256').update(bytes).digest('hex'),local='local:'+digest;
+  fs.mkdirSync(IMAGES,{recursive:true});
+  const filename=path.join(IMAGES,code+'-'+crypto.createHash('sha256').update(local).digest('hex').slice(0,18)+'.'+type.ext);
+  const tmp=filename+'.'+process.pid+'.tmp';
+  fs.writeFileSync(tmp,bytes,{mode:0o600});fs.renameSync(tmp,filename);
+  records.set(code,{name:String(name||''),url:local,source:'upload',updatedAt:new Date(now()).toISOString(),checkedAt:now()});
+  if(!persist())throw Error('이미지 저장정보를 기록하지 못했습니다.');
+  return '/api/company-logo/'+code;
+ }
  function observePage(code,name,html){
   load();code=String(code||'').toUpperCase();if(!CODE.test(code)||full.has(code))return null;
   const old=records.get(code);if(old?.url&&safeUrl(old.url))return old.url;
   const url=logoFromPublicPage(html,name);if(url){records.set(code,{name:String(name||''),url,source:'public_stock_page',checkedAt:now(),updatedAt:new Date(now()).toISOString()});persist();return url}
   return null;
  }
- function get(code,name){load();code=String(code||'').toUpperCase();if(!CODE.test(code))return null;const v=records.get(code),seed=full.get(code);
+ function get(code,name){load();code=String(code||'').toUpperCase();if(!OWN_CODE.test(code))return null;const v=records.get(code),seed=full.get(code);
+ if(v?.source==='upload'&&/^local:[a-f0-9]{64}$/.test(v.url||''))return '/api/company-logo/'+code;
  if(v?.source==='manual'&&safeUrl(v.url))return v.url;
  if(seed&&safeUrl(seed.url))return seed.url;
  return safeUrl(v?.url);
@@ -112,18 +134,21 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
  async function serve(req,res,code){
   const url=get(code);if(!url){res.writeHead(404,{'Cache-Control':'public,max-age=300','X-Content-Type-Options':'nosniff'});return res.end()}
   try{
-   const image=await resolveImage(code,url),bytes=fs.readFileSync(image.path);
+   const record=records.get(String(code).toUpperCase());
+   const image=record?.source==='upload'?getImageFile(code,record.url):await resolveImage(code,url);
+   if(!image)throw Error('Uploaded image not found');
+   const bytes=fs.readFileSync(image.path);
    res.writeHead(200,{'Content-Type':image.mime,'Content-Length':bytes.length,'Cache-Control':'public,max-age=86400','X-Content-Type-Options':'nosniff'});
    return res.end(req.method==='HEAD'?undefined:bytes);
   }catch(e){console.warn('[stock-logos] image unavailable',code,String(e.message).slice(0,90));res.writeHead(404,{'Cache-Control':'public,max-age=300','X-Content-Type-Options':'nosniff'});return res.end()}
  }
 
  function icon(code,name,{cssClass='ipo-company-mark'}={}){
-  const url=get(code,name),label=String(name||'기업');
+  const url=get(code,name),label=String(name||'기업'),isUploaded=url?.startsWith('/api/company-logo/');
   const escaped=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','"':'&quot;','"':'&#39;'}[c]));
   const initials=fallback(label);
   return '<span class="'+escaped(cssClass)+'" data-stock-code="'+escaped(code)+'">'+
-   (url?'<img src="'+(url.toLowerCase().includes('.svg')?escaped(url):'/api/company-logo/'+escaped(code))+'" data-source="'+escaped(url)+'" alt="" loading="lazy" decoding="async" onerror="if(!this.dataset.retried){this.dataset.retried=\'1\';this.src=this.dataset.source}else{this.hidden=true;this.nextElementSibling.hidden=false}"><span hidden class="ipo-company-monogram">'+initials+'</span>':'<span class="ipo-company-monogram">'+initials+'</span>')+
+   (url?'<img src="'+(isUploaded||url.toLowerCase().includes('.svg')?escaped(url):'/api/company-logo/'+escaped(code))+'" data-source="'+escaped(url)+'" alt="" loading="lazy" decoding="async" onerror="if(!this.dataset.retried&&this.dataset.source.startsWith(\'https://\')){this.dataset.retried=\'1\';this.src=this.dataset.source}else{this.hidden=true;this.nextElementSibling.hidden=false}"><span hidden class="ipo-company-monogram">'+initials+'</span>':'<span class="ipo-company-monogram">'+initials+'</span>')+
    '</span>';
  }
  async function discover(code,name){
@@ -150,8 +175,8 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
   timer=setInterval(()=>scan().catch(e=>console.warn('[stock-logos]',e.message)),30*60000);timer.unref();
  }
  function stop(){if(timer)clearInterval(timer);timer=null}
- return {get,icon,set,serve,observePage,discover,status,start,stop};
+ return {get,icon,set,serve,upload,validateUpload,observePage,discover,status,start,stop};
 }
 let shared;
 const current=()=>shared||(shared=createStore());
-module.exports={css,createStore,logoFromPublicPage,initial,fallback,get:(c,n)=>current().get(c,n),icon:(c,n,o)=>current().icon(c,n,o),serve:(q,r,c)=>current().serve(q,r,c),set:(c,n,u,s)=>current().set(c,n,u,s),observePage:(c,n,h)=>current().observePage(c,n,h),discover:(c,n)=>current().discover(c,n),status:()=>current().status(),start:p=>current().start(p)};
+module.exports={css,createStore,logoFromPublicPage,initial,fallback,get:(c,n)=>current().get(c,n),icon:(c,n,o)=>current().icon(c,n,o),serve:(q,r,c)=>current().serve(q,r,c),upload:(c,n,b,m)=>current().upload(c,n,b,m),validateUpload:(b,m)=>current().validateUpload(b,m),set:(c,n,u,s)=>current().set(c,n,u,s),observePage:(c,n,h)=>current().observePage(c,n,h),discover:(c,n)=>current().discover(c,n),status:()=>current().status(),start:p=>current().start(p)};
