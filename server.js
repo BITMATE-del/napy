@@ -235,8 +235,8 @@ const footerStyles=`<style id="ipo-sticky-navigation">
 .service-page:has(.ipo-trade-area) .reference-ipo-faq{scroll-margin-top:90px}
 @media(max-width:780px){.service-page .service-tabs{top:0!important;padding-top:14px!important;padding-bottom:14px!important}}
 </style><style id="reference-footer-layout">
-.reference-footer{background:#f8f9fa!important;border-top:1px solid #ebedef!important;margin:0!important;padding:60px 0 67px!important;min-height:246px!important;color:#969da4!important}
-.reference-footer-inner{width:calc(100% - 128px)!important;max-width:1168px!important;margin:0 auto!important;display:grid!important;grid-template-columns:158px minmax(0,562px) 250px!important;column-gap:24px!important;justify-content:start!important;align-items:start!important}
+.reference-footer{background:#f9fafc!important;border-top:1px solid #e8ebee!important;margin:0!important;padding:60px 0 67px!important;min-height:246px!important;color:#969da4!important}
+.reference-footer-inner{width:calc(100% - 104px)!important;max-width:1210px!important;margin:0 auto!important;display:grid!important;grid-template-columns:158px minmax(0,562px) 250px!important;column-gap:24px!important;justify-content:start!important;align-items:start!important}
 .reference-footer .footer-logo-column{grid-column:1!important;grid-row:1!important;margin:0!important;padding:0!important}
 .reference-footer .footer-brand-identity{margin:2px 0 0!important;display:inline-flex!important;align-items:center!important;gap:5px!important;white-space:nowrap!important;color:#11191e!important;text-decoration:none!important;font-size:17px!important;line-height:22px!important;font-weight:790!important;letter-spacing:-.7px!important}
 .reference-footer .footer-brand-emblem{display:inline-grid!important;place-items:center!important;width:21px!important;height:21px!important;border-radius:50%!important;background:#11191e!important;color:#fff!important;font-family:inherit!important;font-size:12px!important;line-height:1!important;font-weight:800!important;letter-spacing:-1px!important}
