@@ -51,3 +51,22 @@ test('native stock chart script compiles and does not display fabricated history
  assert.ok(script);assert.doesNotThrow(()=>new vm.Script(script));
  assert.ok(!page.body.includes('22,300'));
 });
+
+test('reads price chart and trade values from public Next Flight hydration instead of relying on HTML tables',()=>{
+ const rows={stock:{
+  dailyPriceHistories:[
+   {baseDate:'20260805',referencePrice:22300,tradeVolume:1688},
+   {baseDate:'20260804',referencePrice:22300,tradeVolume:1688}
+  ],
+  tradeCompleteHistories:[{tradeCompleteAt:'2026-08-06T14:09:00',tradePrice:22590,tradeQuantity:10,tradeType:'바로거래'}],
+  todayMarketPriceInformation:{price:22300,todayHighestPrice:22600,todayLowestPrice:22100,todayTradingVolume:361,highestPrice52Week:34000,lowestPrice52Week:13500}
+ }};
+ const flight='0:'+JSON.stringify(rows)+'\n';
+ const html='<html><head><title>무신사 비상장</title></head><body><h1>무신사</h1><script>self.__next_f.push([1,'+JSON.stringify(flight)+'])</script></body></html>';
+ const value=parseMarketPage(html,'458860','무신사');
+ assert.equal(value.daily.length,2);
+ assert.equal(value.daily[0].date,'2026-08-04');
+ assert.equal(value.trades[0].price,22590);
+ assert.equal(value.stats.referencePrice,22300);
+ assert.equal(value.stats.volume,361);
+});
