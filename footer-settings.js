@@ -66,13 +66,13 @@ const store=createStore();
 function publicFooter(){
  const v=store.load();
  const company=[v.companyName,v.representative&&'대표 '+v.representative,v.registration&&'사업자등록번호 '+v.registration,v.phone&&'고객센터 '+v.phone].filter(Boolean);
- const row=company.length?'<div class="footer-company-details">'+company.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'';
- const address=v.address?'<div class="footer-company-address">'+esc(v.address)+'</div>':'';
+ const row=company.length?'<div class="footer-company-details">'+company.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'<div class="footer-company-details footer-company-details-placeholder" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
+ const address=v.address?'<span class="footer-company-address">'+esc(v.address)+'</span>':'<span class="footer-address-placeholder" aria-hidden="true"></span>';
  const copyright=v.copyright?esc(v.copyright):'© '+esc(v.brandName);
  const badge=v.accreditationTitle&&(v.accreditationUrl||v.accreditationImageUrl)?'<div class="footer-accreditation">'+(v.accreditationUrl?'<a href="'+esc(v.accreditationUrl)+'" rel="noopener noreferrer" target="_blank">':'<div class="footer-accreditation-static">')+(v.accreditationImageUrl?'<img src="'+esc(v.accreditationImageUrl)+'" alt="" loading="lazy">':'')+'<span>'+esc(v.accreditationTitle)+'</span>'+(v.accreditationUrl?'</a>':'</div>')+'</div>':'<div class="footer-accreditation footer-accreditation-placeholder" aria-hidden="true"><span class="footer-badge-visual"></span><span class="footer-badge-bars"><i></i><i></i></span></div>';
  const imageLogo=!!v.brandImageUrl;
  const mark=imageLogo?'<img class="footer-brand-image" src="'+esc(v.brandImageUrl)+'" alt="'+esc(v.brandName)+'" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="footer-brand-upload-fallback" hidden>'+esc(v.brandName)+'</span>':v.brandMark?'<span class="footer-brand-emblem" aria-hidden="true">'+esc(v.brandMark)+'</span>':'';
- return '<footer class="footer reference-footer" role="contentinfo"><div class="reference-footer-inner"><div class="footer-logo-column"><a href="/" class="footer-brand-identity" aria-label="홈으로 이동">'+mark+(imageLogo?'':'<span class="footer-brand-name">'+esc(v.brandName)+'</span>')+'</a></div><div class="reference-footer-body">'+'<nav class="footer-links" aria-label="하단 메뉴">'+NAV.map((_,i)=>{const label=v['nav'+(i+1)+'Label'],url=v['nav'+(i+1)+'Url'];return label&&url?'<a href="'+esc(url)+'"'+(url.startsWith('https://')?' target="_blank" rel="noopener noreferrer"':'')+'>'+esc(label)+'</a>':''}).join('')+'</nav>'+''+row+address+'<div class="reference-footer-copyright">'+copyright+'</div></div><div class="reference-footer-side">'+badge+'</div></div></footer>';
+ return '<footer class="footer reference-footer" role="contentinfo"><div class="reference-footer-inner"><div class="footer-logo-column"><a href="/" class="footer-brand-identity" aria-label="홈으로 이동">'+mark+(imageLogo?'':'<span class="footer-brand-name">'+esc(v.brandName)+'</span>')+'</a></div><div class="reference-footer-body">'+'<nav class="footer-links" aria-label="하단 메뉴">'+NAV.map((_,i)=>{const label=v['nav'+(i+1)+'Label'],url=v['nav'+(i+1)+'Url'];return label&&url?'<a href="'+esc(url)+'"'+(url.startsWith('https://')?' target="_blank" rel="noopener noreferrer"':'')+'>'+esc(label)+'</a>':''}).join('')+'</nav>'+''+row+'<div class="footer-company-second-row">'+address+'<span class="reference-footer-copyright">'+copyright+'</span></div></div><div class="reference-footer-side">'+badge+'</div></div></footer>';
 }
 function adminView(csrf='',error=''){
  const v=store.load();
@@ -103,5 +103,17 @@ const css=`<style id="editable-footer-fidelity">
 .reference-footer .footer-accreditation a,.reference-footer .footer-accreditation-static{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 10px;font-size:12px;color:#40484f!important;text-decoration:none;line-height:1.3;text-align:center;font-weight:630}
 .reference-footer .footer-accreditation img{width:32px;height:32px;object-fit:contain;flex:0 0 32px}
 @media(max-width:750px){.reference-footer .reference-footer-side{display:block!important}.reference-footer .footer-company-details span+span:before{margin:0 8px}}
+
+.reference-footer .footer-company-second-row{display:flex!important;align-items:center!important;gap:9px!important;flex-wrap:wrap!important;margin-top:0!important}
+.reference-footer .footer-company-address{display:inline!important;white-space:normal!important;margin:0!important}
+.reference-footer .reference-footer-copyright{display:inline!important;margin:0!important}
+.reference-footer .footer-company-details-placeholder{display:flex!important;align-items:center!important;gap:12px!important;height:20px!important;margin-bottom:5px!important;opacity:.55!important}
+.reference-footer .footer-company-details-placeholder i,.reference-footer .footer-address-placeholder{display:inline-block!important;height:7px!important;background:#e0e5e9!important;border-radius:2px!important}
+.reference-footer .footer-company-details-placeholder i:nth-child(1){width:108px}
+.reference-footer .footer-company-details-placeholder i:nth-child(2){width:78px}
+.reference-footer .footer-company-details-placeholder i:nth-child(3){width:136px}
+.reference-footer .footer-company-details-placeholder i:nth-child(4){width:100px}
+.reference-footer .footer-address-placeholder{width:262px;flex:0 0 262px;opacity:.55}
+@media(max-width:750px){.reference-footer .footer-company-details-placeholder{gap:7px!important}.reference-footer .footer-company-details-placeholder i{max-width:23%!important}.reference-footer .footer-address-placeholder{max-width:60%}}
 </style>`;
 module.exports={css,createStore,store,publicFooter,adminView,validate,imageType,saveAsset,serveAsset};
