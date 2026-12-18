@@ -59,7 +59,7 @@ function logoFromPublicPage(html,company=''){
 }
 function createStore({filename=FILE,imageDir=IMAGES,transport=createTransport(),now=Date.now}={}){
  let loaded=false,records=new Map(),inflight=new Map(),binaryJobs=new Map(),timer=null;
- function load(){if(loaded)return;loaded=true;try{const v=JSON.parse(fs.readFileSync(filename,'utf8'));if(v.version===1&&v.records)records=new Map(Object.entries(v.records).filter(([code,item])=>CODE.test(code)&&item&&typeof item==='object'))}catch(e){if(e.code!=='ENOENT')console.warn('[stock-logos] read failed',e.message)}}
+ function load(){if(loaded)return;loaded=true;try{const v=JSON.parse(fs.readFileSync(filename,'utf8'));if(v.version===1&&v.records)records=new Map(Object.entries(v.records).filter(([code,item])=>OWN_CODE.test(code)&&item&&typeof item==='object'))}catch(e){if(e.code!=='ENOENT')console.warn('[stock-logos] read failed',e.message)}}
  function persist(){try{fs.mkdirSync(path.dirname(filename),{recursive:true});const target=filename+'.'+process.pid+'.tmp';fs.writeFileSync(target,JSON.stringify({version:1,records:Object.fromEntries([...records].slice(-4000))}),{mode:0o600});fs.renameSync(target,filename);return true}catch(e){console.warn('[stock-logos] save failed',e.message);return false}}
  function set(code,name,url,source='manual'){load();code=String(code||'').toUpperCase();const checked=safeUrl(url);if(!OWN_CODE.test(code)||!checked)throw Error('Invalid logo code or URL');records.set(code,{name:String(name||''),url:checked,source,updatedAt:new Date(now()).toISOString(),checkedAt:now()});persist();return records.get(code)}
  function validateUpload(bytes,declaredType=''){
