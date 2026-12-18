@@ -579,4 +579,5 @@ ipoEngine.start();
 try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] initial reconcile',e.message)}
 const catalogTimer=setInterval(()=>{try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] periodic reconcile',e.message)}},15*60*1000);catalogTimer.unref();
 stockEnrichment.start();
+try{const m=stockMarketSource.status();console.info('[stock-market] '+JSON.stringify({event:'coverage',tracked:m.tracked,withDaily:m.withDaily,withTrades:m.withTrades,points:m.points,persisted:m.persisted,priority:['458860','389930','408480','341650'].map(code=>{const x=stockMarketSource.peek(code);return {code,status:x?.status||'pending',days:x?.data?.daily?.length||0,trades:x?.data?.trades?.length||0}})}))}catch(e){console.warn('[stock-market] coverage unavailable',e.message)}
 http.createServer(respond).listen(process.env.PORT||3000,'0.0.0.0');
