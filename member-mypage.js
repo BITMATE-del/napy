@@ -71,7 +71,7 @@ function view(db,user){
  const applications=requests(db).filter(x=>x.userId===user.id).slice(0,25).map(x=>'<div class="ipo-my-request"><div><strong>'+esc(x.name)+' · '+fmt(x.qty)+'주</strong><small>'+dt(x.createdAt)+' · '+esc(x.broker)+' (····'+esc(x.accountLast4)+')</small></div><span class="ipo-my-state">'+esc(labels[x.status]||x.status)+'</span></div>').join('');
  const content='<h1 class="ipo-my-title">'+esc(user.name)+'님의 보유 종목</h1>'+summary+
  '<div class="ipo-my-list">'+(cards||'<div class="ipo-my-empty">현재 지급되거나 예약된 종목이 없습니다.</div>')+'</div>'+
- '<div class="ipo-my-cta"><a href="/account/transfer">⇄ &nbsp; 출고 신청</a></div>'+
+ '<div class="ipo-my-cta"><a href="/account/transfer" onclick="alert(&quot;공모주는 상장당일 오전 8시 이후 본인 증권계좌로 이전 가능합니다&quot;)">⇄ &nbsp; 출고 신청</a></div>'+
  '<hr class="ipo-my-divider"><h2 class="ipo-my-section-title">입고/출고 내역</h2>'+(movementHtml||'<p class="ipo-my-none">입고/출고 내역이 없습니다.</p>')+
  '<hr class="ipo-my-divider"><h2 class="ipo-my-section-title">◷ 출고 신청 목록</h2>'+(applications||'<p class="ipo-my-none">출고 신청 내역이 없습니다.</p>')+
  '<p class="ipo-my-foot">표시된 보유내역은 실제 증권사 계좌 잔고와 다를 수 있습니다.</p><nav class="ipo-my-links"><a href="/account/settings">회원정보</a><a href="/service/ipo">IPO 캘린더</a></nav>';
