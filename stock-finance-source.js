@@ -75,6 +75,15 @@ function extractNews(html){
  }
  return items;
 }
+function sectionUnit(html,title){
+ const heading=[...html.matchAll(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/gi)].find(m=>plain(m[1])===title);
+ if(!heading)return null;
+ const rest=html.slice(heading.index+heading[0].length,heading.index+heading[0].length+45000);
+ const tableEnd=rest.indexOf('</table>');
+ if(tableEnd<0)return null;
+ const portion=plain(rest.slice(0,tableEnd));
+ return /단위\s*:\s*억원/.test(portion)?'억원':null;
+}
 function parsePublicStock(html,code,name){
  if(typeof html!=='string'||html.length<100||html.length>7000000)throw Error('원본 응답 형식 오류');
  if(/verify you are human|captcha challenge|web firewall security policies/i.test(html.slice(0,10000)))throw Error('공개자료 접근 제한');
@@ -85,8 +94,8 @@ function parsePublicStock(html,code,name){
  const annual=matrix(tableFor(html,'실적'),['revenue','operatingProfit','netIncome']);
  const position=matrix(tableFor(html,'재무상태'),['assets','liabilities','equity']);
  // Do not fabricate missing metric values or infer units from unknown tables.
- const unit=html.slice(Math.max(0,html.indexOf('실적')-300),html.indexOf('실적')+70000).includes('(단위: 억원)')?'억원':null;
- const unitBalance=html.slice(Math.max(0,html.indexOf('재무상태')-300),html.indexOf('재무상태')+70000).includes('(단위: 억원)')?'억원':null;
+ const unit=sectionUnit(html,'실적');
+ const unitBalance=sectionUnit(html,'재무상태');
  const datedRows=annual.length&&unit==='억원'?annual:[];
  const balanceRows=position.length&&unitBalance==='억원'?position:[];
  const news=extractNews(html);
