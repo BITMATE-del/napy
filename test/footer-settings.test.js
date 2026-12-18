@@ -26,3 +26,25 @@ test('footnote editor includes every identity and optional certification input',
  }
  assert.match(html,/name="_csrf" value="token"/);
 });
+
+test('admin can attach footer brand and verified badge artwork through native file pickers',()=>{
+ const form=footer.adminView('testtoken');
+ assert.match(form,/enctype="multipart\/form-data"/);
+ assert.match(form,/name="footerBrandFile"/);
+ assert.match(form,/name="footerBadgeFile"/);
+ assert.match(form,/name="brandImageUrl"/);
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR8cAAAAASUVORK5CYII=','base64');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'footer-art-test-'));
+ try{
+  assert.equal(footer.saveAsset('brand',png,dir),'/api/footer-asset/brand');
+  assert.equal(footer.saveAsset('badge',png,dir),'/api/footer-asset/badge');
+  const result=[];
+  footer.serveAsset({method:'GET'},{writeHead:(status,headers)=>result.push({status,headers}),end:bytes=>result.push(bytes)},'brand',dir);
+  assert.equal(result[0].status,200);
+  assert.equal(result[0].headers['Content-Type'],'image/png');
+  assert.deepEqual(result[1],png);
+  assert.throws(()=>footer.imageType(Buffer.from('<svg></svg>')),/이미지만/);
+  const valid=footer.validate({brandImageUrl:'/api/footer-asset/brand',accreditationImageUrl:'/api/footer-asset/badge'});
+  assert.equal(valid.brandImageUrl,'/api/footer-asset/brand');
+ }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
