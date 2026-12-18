@@ -359,12 +359,26 @@ function publicCatalog(query){
  const limit=Math.min(100,Math.max(1,Number(query.get('limit'))||30));
  const requested=Number(query.get('page'));const pageNumber=Number.isInteger(requested)&&requested>0?requested:1;
  let data;try{data=referenceCatalog.all(auth.load())}catch{data=referenceCatalog.all({})}
+ const baseStockCount=data.length;
+ const ipoMode=category==='공모주'||String(query.get('type')||'').toLowerCase()==='ipo';
+ const includeIpo=ipoMode||query.get('includeIpo')==='1';
+ const seen=new Set(data.map(x=>x.code).filter(Boolean));
+ const ipoRows=[];
+ if(includeIpo){
+  for(const x of ipoEngine.snapshot(3000).records||[]){
+   const code=String(x.code||'').toUpperCase(),name=String(x.company||'').trim();
+   if(!/^[A-Z0-9]{6}$/.test(code)||!name)continue;
+   ipoRows.push({code,name,category:'공모주',market:'IPO',price:'미제공',change:'미제공',orders:'미제공',asOf:x.observedAt||x.updatedAt||null,sourceUrl:x.sourceUrl||null,detailUrl:'/service/ipo/'+encodeURIComponent(code)});
+   if(!ipoMode&&!seen.has(code)){data.push(ipoRows[ipoRows.length-1]);seen.add(code)}
+  }
+ }
+ if(ipoMode)data=ipoRows;
  if(q)data=data.filter(x=>[x.name,x.code,x.englishName||''].some(v=>String(v||'').normalize('NFKC').toLocaleLowerCase('ko-KR').includes(q)));
- if(category&&category!=='전체'&&category!=='비상장주식')data=data.filter(x=>x.category===category||(Array.isArray(x.categories)&&x.categories.includes(category)));
+ if(!ipoMode&&category&&category!=='전체'&&category!=='비상장주식')data=data.filter(x=>x.category===category||(Array.isArray(x.categories)&&x.categories.includes(category)));
  if(sort==='name')data=data.slice().sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ko'));
  const count=data.length,pages=Math.max(1,Math.ceil(count/limit)),currentPage=Math.min(pageNumber,pages);
- const items=data.slice((currentPage-1)*limit,currentPage*limit).map(x=>({name:x.name,code:x.code,englishName:x.englishName||null,category:x.category||'미분류',market:x.market||'미확인',price:x.price||'미제공',change:x.change||'미제공',sourceUrl:x.sourceUrl||null,sourceUpdatedAt:x.asOf||null,detailUrl:'/stock/'+encodeURIComponent(x.code)}));
- return {count,pages,page:currentPage,limit,category:category||'전체',items,asOf:'저장된 공개자료 기준',live:false};
+ const items=data.slice((currentPage-1)*limit,currentPage*limit).map(x=>({name:x.name,code:x.code,englishName:x.englishName||null,category:x.category||'미분류',market:x.market||'미확인',price:x.price||'미제공',change:x.change||'미제공',sourceUrl:x.sourceUrl||null,sourceUpdatedAt:x.asOf||null,detailUrl:x.detailUrl||'/stock/'+encodeURIComponent(x.code)}));
+ return {count,pages,page:currentPage,limit,category:category||'전체',items,baseStockCount,ipoRecordCount:includeIpo?ipoRows.length:0,asOf:'저장된 공개자료 기준',live:false};
 }
 function unifiedSearch(q,limit=30){
  const term=String(q||'').normalize('NFKC').trim().toLocaleLowerCase('ko-KR').slice(0,70);
