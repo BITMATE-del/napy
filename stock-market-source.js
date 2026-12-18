@@ -198,7 +198,7 @@ function createStore({filename=FILE,transport=createTransport(),now=Date.now}={}
    try{
     const response=await transport.get(BASE+'/stock/'+code+'?selectedTab=price');
     const fetched=parseMarketPage(response.text,code,name);
-    if(!fetched.daily.length&&Number(process.env.MARKET_DIAGNOSTICS||'1')===1){const detail=marketDiagnostics(response.text);console.info('[stock-market] '+JSON.stringify({code,foundDays:0,...detail}))}
+    if(!fetched.daily.length&&Number(process.env.MARKET_DIAGNOSTICS||'0')===1){const detail=marketDiagnostics(response.text);console.info('[stock-market] '+JSON.stringify({code,foundDays:0,...detail}))}
     const merged=new Map((previous?.data?.daily||[]).map(x=>[x.date,x]));
     const seenAt=new Date(now()).toISOString();
     for(const row of fetched.daily){
