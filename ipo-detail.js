@@ -39,8 +39,9 @@ function render(code, item) {
       ['보호예수비율',number(item.lockupPercent,'%')],['유통가능비율',number(item.floatPercent,'%')],['희망공모가',hopePrice],['추정 시가총액 (희망기준)',number(item.expectedMarketCap,'원')],['청약증권사',underwriters]
     ])
     + brokerTable + '<p class="ipo-company-alert">공개 공모주 정보는 변경되거나 지연될 수 있습니다. 청약 전에는 공식 증권신고서 및 주관 증권사의 최신 안내를 확인해 주세요.</p><p class="ipo-company-source">' + sourceNote + '</p></main><aside class="ipo-company-side"><h3>공모주 정보</h3><p>청약 일정과 공모 조건은 기업 및 주관 증권사 사정에 따라 변경될 수 있습니다. 원문에서 최신 내용을 확인하세요.</p>'
-    + (source ? '<a href="' + esc(source) + '" target="_blank" rel="noopener noreferrer">자료 원문 확인하기 ↗</a>' : '')
-    + '<a href="' + esc(filing || 'https://dart.fss.or.kr/') + '" target="_blank" rel="noopener noreferrer">공식 전자공시 확인하기 ↗</a><a href="/service/ipo">IPO 캘린더로 돌아가기</a></aside></div></div>';
+    + '<a href="/stock/' + encodeURIComponent(item.code || code.replace(/^ipo:/,'')) + '">종목 상세정보 보기 ›</a>'
+    + (filing ? '<a href="' + esc(filing) + '" target="_blank" rel="noopener noreferrer">공식 전자공시 원문 (외부) ↗</a>' : '')
+    + '<a href="/service/ipo">IPO 캘린더로 돌아가기</a></aside></div></div>';
   return {title:item.company + ' 공모주 일정',body:css + content.replace('</main>',(item.conflicts?.length?'<p class="ipo-company-alert">자료 제공처마다 일부 수치가 다르게 표시됩니다. 공모 조건은 증권신고서 원문을 함께 확인해 주세요.</p>':'')+'</main>')};
 }
 module.exports = {render};
