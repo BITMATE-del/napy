@@ -10,8 +10,8 @@ const TTL=4*3600000,FAIL_TTL=90*60000,MAX_STOCKS=4000,MAX_DAYS=1130;
 const plain=v=>String(v||'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|#160);/gi,' ').replace(/&amp;/gi,'&').replace(/&#(\d+);/g,(_,s)=>String.fromCharCode(Number(s))).replace(/\s+/g,' ').trim();
 const n=v=>{let s=plain(v).replace(/[,\s원주%]/g,'').replace(/\u2212/g,'-');return /^[-+]?\d+(?:\.\d+)?$/.test(s)&&Number.isFinite(Number(s))?Number(s):null};
 function date(v){
- const m=String(v||'').match(/(?:(20\d{2})|(\d{2}))[.\-/](\d{1,2})[.\-/](\d{1,2})/);if(!m)return null;
- const year=Number(m[1]||('20'+m[2])),mon=Number(m[3]),day=Number(m[4]);
+ const str=String(v||'');const m=str.match(/(?:(20\d{2})|(\d{2}))[.\-/](\d{1,2})[.\-/](\d{1,2})/)||str.match(/\b(20\d{2})(\d{2})(\d{2})\b/)||str.match(/\b(\d{2})(\d{2})(\d{2})\b/);if(!m)return null;
+ const compact=!!(!m[4]);const year=Number(compact?(m[1]||('20'+m[1])):(m[1]||('20'+m[2]))),mon=Number(compact?m[2]:m[3]),day=Number(compact?m[3]:m[4]);
  const d=new Date(Date.UTC(year,mon-1,day));return d.getUTCFullYear()===year&&d.getUTCMonth()===mon-1&&d.getUTCDate()===day?d.toISOString().slice(0,10):null;
 }
 function tableRows(html){
