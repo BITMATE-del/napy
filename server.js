@@ -254,7 +254,7 @@ function homeAccountCard(req){
  if(!ctx){
   return '<section class="ipo-user-card" aria-label="회원가입 안내"><div class="ipo-user-card-title"><strong>비상장 주식, 회원가입하고 시작하세요</strong></div><p class="ipo-user-card-info">공모주 일정과 종목 정보를 확인하고, 내 보유 종목도 편리하게 관리해 보세요.</p><a class="ipo-user-card-cta" href="/register">무료 회원가입</a><p class="ipo-user-card-login">이미 회원이신가요? <a href="/login">로그인</a></p></section>';
  }
- if(ctx.user.role==='admin')return '';
+ if(ctx.user.role==='admin')return '<section class="ipo-user-card" aria-label="관리자 바로가기"><div class="ipo-user-card-title"><strong>관리자 페이지</strong><a href="/ADMIN">관리하기 ›</a></div><p class="ipo-user-card-info">회원과 보유 종목을 관리할 수 있습니다.</p><a class="ipo-user-card-cta" href="/ADMIN">관리자 페이지 열기</a></section>';
  const active=securities.holdings(db,ctx.user.id).filter(x=>x.qty>0);
  return '<section class="ipo-user-card" aria-label="내 마이페이지"><div class="ipo-user-card-title"><strong>'+escape(ctx.user.name||ctx.user.username)+'님의 마이페이지</strong><a href="/account">자세히 보기 ›</a></div><div class="ipo-user-card-info">보유 종목 <b>'+active.length+'개</b></div><a class="ipo-user-card-cta" href="/account">보유 종목 확인하기</a></section>';
 }
