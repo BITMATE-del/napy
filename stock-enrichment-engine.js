@@ -1,0 +1,102 @@
+'use strict';
+// Persistent, bounded, source-policy-aware enrichment scheduler for the entire
+// public stock catalog. This does not affect account balances or transaction data.
+const fs=require('node:fs'),path=require('node:path');
+const facts=require('./stock-finance-source');
+const MINUTE=60000,HOUR=60*MINUTE,DAY=24*HOUR;
+const FILE=process.env.STOCK_ENRICH_PATH||'/data/stock-enrich-state.json';
+const normalize=v=>String(v||'').trim().toUpperCase();
+const valid=c=>/^[0-9A-Z]{6}$/.test(c);
+const limit=(x,min,max,fallback)=>{const n=Number(x);return Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback};
+const defaultOptions={
+ batchSize:limit(process.env.STOCK_ENRICH_BATCH_SIZE,1,12,5),
+ intervalMs:limit(process.env.STOCK_ENRICH_INTERVAL_MINUTES,10,180,15)*MINUTE,
+ successTtl:48*HOUR,emptyTtl:72*HOUR,errorTtl:6*HOUR,
+ maxErrorsPerRun:2,maxRecords:10000
+};
+function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}}={}){
+ if(!catalog||typeof catalog.all!=='function')throw Error('Stock catalog required');
+ const opts={...defaultOptions,...options};
+ let state={version:1,entries:{},runs:[],changes:[],lastRunAt:null,nextRunAt:null,lastError:null,pausedUntil:null},
+ loaded=false,timer=null,initial=null,running=null,saveError=null;
+ const iso=()=>new Date(now()).toISOString();
+ function load(){if(loaded)return;loaded=true;try{
+  const d=JSON.parse(fs.readFileSync(filename,'utf8'));if(d.version===1&&d.entries&&typeof d.entries==='object')state={...state,...d}
+ }catch(e){if(e.code!=='ENOENT'){saveError=e.message;console.error('[stock-enrich] load',e.message)}}}
+ function persist(){try{fs.mkdirSync(path.dirname(filename),{recursive:true});const tmp=filename+'.'+process.pid+'.tmp';fs.writeFileSync(tmp,JSON.stringify(state),{mode:0o600});fs.renameSync(tmp,filename);saveError=null;return true}catch(e){saveError=e.message;console.error('[stock-enrich] save',e.message);return false}}
+ const coverage=x=>{const d=x?.data||{};return {annual:d.annual?.length||0,balance:d.balance?.length||0,news:d.news?.length||0,company:Object.keys(d.companyFacts||{}).length}};
+ const quality=c=>Object.values(c).reduce((a,b)=>a+b,0);
+ function candidates(){
+  load();const items=catalog.all({includeIpoOnly:true}).filter(x=>valid(normalize(x.code))&&x.name);
+  // A catalog record is unique by code, even if several sources found it.
+  const unique=new Map(items.map(x=>[normalize(x.code),{code:normalize(x.code),name:String(x.name)}]));
+  const list=[];
+  for(const x of unique.values()){
+   const record=state.entries[x.code]||{},fact=finance.peek(x.code);
+   const checkTime=Number(record.lastAttemptMs||fact?.checkedAt||0);
+   const cov=coverage(fact),hasData=quality(cov)>0;
+   const ttl=record.status==='blocked'?7*DAY:record.status==='source_unavailable'?opts.errorTtl:hasData?opts.successTtl:opts.emptyTtl;
+   if(checkTime&&now()-checkTime<ttl)continue;
+   list.push({...x,score:(hasData?1:0),last:checkTime,failures:record.failures||0});
+  }
+  list.sort((a,b)=>a.score-b.score||a.last-b.last||a.failures-b.failures||a.code.localeCompare(b.code));
+  return {catalogCount:unique.size,items:list};
+ }
+ function status(){
+  load();const all=catalog.all({includeIpoOnly:true}).filter(x=>valid(normalize(x.code))),codes=new Set(all.map(x=>normalize(x.code)));
+  const per={complete:0,partial:0,empty:0,error:0,pending:0},last=[];
+  for(const code of codes){
+   const entry=state.entries[code],item=finance.peek(code);
+   const cov=coverage(item),score=quality(cov);
+   if(!entry&&!item)per.pending++;
+   else if(score>=5)per.complete++;
+   else if(score>0)per.partial++;
+   else if(entry?.status==='source_unavailable'||entry?.status==='blocked')per.error++;
+   else per.empty++;
+  }
+  return {total:codes.size,coverage:per,financialCache:typeof finance.summary==='function'?finance.summary():null,
+   lastRunAt:state.lastRunAt,nextRunAt:state.nextRunAt,pausedUntil:state.pausedUntil,
+   latestRuns:state.runs.slice(0,10),latestChanges:state.changes.slice(0,30),
+   lastError:state.lastError,persisted:!saveError,saveError,batchSize:opts.batchSize,intervalMinutes:opts.intervalMs/MINUTE};
+ }
+ async function execute(){
+  load();
+  if(state.pausedUntil&&Date.parse(state.pausedUntil)>now())return {status:'paused',pausedUntil:state.pausedUntil};
+  const scan=candidates(),batch=scan.items.slice(0,opts.batchSize),started=iso(),changes=[];
+  let processed=0,success=0,failed=0,blocked=0;
+  for(const item of batch){
+   const code=item.code,prior=state.entries[code]||{},before=finance.peek(code);
+   const priorCov=coverage(before),priorState=prior.lastSummary||null;
+   let value;
+   try{value=await finance.get(code,item.name)}catch(e){value={status:'source_unavailable',reason:String(e.message).slice(0,150),available:false}}
+   const nowMs=now(),cov=coverage(value),summary={...cov,status:value.status||'unknown'};
+   const current=state.entries[code]||prior;
+   const changed=priorState&&JSON.stringify(priorState)!==JSON.stringify(summary);
+   if(changed){changes.push({at:iso(),code,company:item.name,before:priorState,after:summary})}
+   const message=String(value.reason||'').slice(0,180);
+   const sourceBlocked=/\b(?:401|403|429)\b|robots|접근 제한|blocked|rate limit/i.test(message);
+   const failure=value.status==='source_unavailable'||value.status==='invalid_code';
+   state.entries[code]={...current,name:item.name,lastAttemptMs:nowMs,lastAttemptAt:iso(),lastSummary:summary,status:sourceBlocked?'blocked':value.status,
+    failures:failure?(prior.failures||0)+1:0,reason:message,lastChangedAt:changed?iso():prior.lastChangedAt||null};
+   processed++;if(failure){failed++;if(sourceBlocked){blocked++;state.pausedUntil=new Date(now()+24*HOUR).toISOString();break}}else success++;
+   // A bounded batch deliberately stops before repeated source failures,
+   // rather than hammering a provider that may be refusing automated access.
+   if(failed>=opts.maxErrorsPerRun)break;
+  }
+  state.changes.unshift(...changes);state.changes=state.changes.slice(0,2000);
+  const outcome={at:started,processed,success,failed,blocked,changed:changes.length,catalogCount:scan.catalogCount,pendingBefore:scan.items.length};
+  state.runs.unshift(outcome);state.runs=state.runs.slice(0,400);
+  state.lastRunAt=iso();state.lastError=failed?state.entries[batch[Math.max(0,processed-1)]?.code]?.reason||null:null;
+  state.nextRunAt=new Date(Math.max(now()+opts.intervalMs,Date.parse(state.pausedUntil||0)||0)).toISOString();
+  persist();return outcome;
+ }
+ function run(){if(running)return running;running=execute().finally(()=>{running=null});return running}
+ function start(){
+  load();if(timer||process.env.STOCK_ENRICH_DISABLED==='1')return;
+  initial=setTimeout(()=>run().catch(e=>{console.error('[stock-enrich] initial',e.message)}),12000);
+  initial.unref();timer=setInterval(()=>run().catch(e=>console.error('[stock-enrich] periodic',e.message)),opts.intervalMs);timer.unref();
+ }
+ function stop(){if(timer)clearInterval(timer);if(initial)clearTimeout(initial);timer=null;initial=null}
+ return {start,stop,run,status,candidates};
+}
+module.exports={makeEngine};
