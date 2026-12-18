@@ -8,6 +8,7 @@ const introduction=require('./introduction');
 const sections=require('./sections');
 const richStockDetail=require('./stock-rich-detail');
 const stockFinanceSource=require('./stock-finance-source');
+const stockEnrichment=require('./stock-enrichment-engine').makeEngine({catalog:stockEngine,finance:stockFinanceSource});
 const ipoLive=require('./ipo-live');
 const ipoEngine=require('./ipo-engine');
 const ipoPresentation=require('./ipo-presentation');
@@ -467,6 +468,11 @@ result=result.replace('<div class="ipo-watch-items" id="ipo-watch-items"><p clas
 function respond(req,res){let u;try{u=new URL(req.url,'http://localhost');decodeURIComponent(u.pathname)}catch{return send(res,400,'Bad request')};if(auth.isRoute(u.pathname))return auth.handle(req,res,u,page).catch(e=>{console.error('Authentication route error',e.code||e.message);if(!res.headersSent)send(res,500,'요청 처리 중 오류가 발생했습니다.');else res.end()});if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,'Method Not Allowed');if(u.pathname==='/health')return send(res,200,'ok','text/plain');
 if(u.pathname==='/api/search'){const result=unifiedSearch(u.searchParams.get('q'),30);return send(res,200,JSON.stringify(result),'application/json; charset=utf-8',req.method==='HEAD')}
 if(u.pathname==='/api/stocks'){return send(res,200,JSON.stringify(publicCatalog(u.searchParams)),'application/json; charset=utf-8',req.method==='HEAD')}
+if(u.pathname==='/api/stocks/enrichment/status'){
+ let user=null;try{user=auth.session(req,auth.load())?.user}catch{}
+ if(user?.role!=='admin')return send(res,403,JSON.stringify({error:'관리자 권한 필요'}),'application/json; charset=utf-8',req.method==='HEAD');
+ return send(res,200,JSON.stringify(stockEnrichment.status()),'application/json; charset=utf-8',req.method==='HEAD');
+}
 if(u.pathname==='/api/stocks/financial'){
  const code=String(u.searchParams.get('code')||'').trim().toUpperCase();
  if(!/^[A-Z0-9]{6}$/.test(code))return send(res,400,JSON.stringify({available:false,status:'invalid_code'}),'application/json; charset=utf-8',req.method==='HEAD');
@@ -557,4 +563,5 @@ function send(res,status,body,type='text/plain; charset=utf-8',head=false){if(ty
 ipoEngine.start();
 try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] initial reconcile',e.message)}
 const catalogTimer=setInterval(()=>{try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] periodic reconcile',e.message)}},15*60*1000);catalogTimer.unref();
+stockEnrichment.start();
 http.createServer(respond).listen(process.env.PORT||3000,'0.0.0.0');
