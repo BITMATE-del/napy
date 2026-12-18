@@ -1,4 +1,5 @@
 const referenceCatalog=require('./reference-catalog');
+const stockEngine=require('./stock-catalog-engine').createCatalog();
 const securities=require('./securities');
 const auth=require('./auth');
 const ipoDetail=require('./ipo-detail');
@@ -133,6 +134,27 @@ const originalFontPreference='<style id="typography-reference">html,body,button,
 const webFont="<link rel=\"preconnect\" href=\"https://cdn.jsdelivr.net\" crossorigin><link rel=\"stylesheet\" href=\"https://cdn.jsdelivr.net/gh/orioncactus/pretendard@latest/dist/web/variable/pretendardvariable-dynamic-subset.css\">";
 const styles=[...home.matchAll(/<style[^>]*>[\s\S]*?<\/style>/g)].map(x=>x[0]).join('');
 const stocks=referenceCatalog.SEED.map(referenceCatalog.stock);
+let lastStockReconcile=0;
+function reconcileStockCatalog(force=false){
+ if(!force&&Date.now()-lastStockReconcile<5*60*1000)return;
+ let db;try{db=auth.load()}catch{db={}}
+ const ipo=ipoEngine.snapshot(3000).records||[];
+ const result=stockEngine.reconcile({
+   public:referenceCatalog.FULL,
+   theme:referenceCatalog.PUBLIC,
+   seed:referenceCatalog.SEED,
+   import:referenceCatalog.imported(db),
+   ipo
+ });
+ if(result.saved)lastStockReconcile=Date.now();
+ else console.error('[stock-catalog] persistence failed',result.saveError);
+ return result;
+}
+function catalogRows(){
+ reconcileStockCatalog();
+ const records=stockEngine.list({limit:100,page:1});
+ return records;
+}
 function allStocks(){try{return referenceCatalog.all(auth.load()).map(referenceCatalog.stock)}catch{return stocks.slice()}}
 const nav=[['/','홈'],['/stock/rank','종목 순위'],['/service/ipo','공모주 IPO 캘린더'],['/news','주요 뉴스'],['/reports','전문가 리포트'],['/themes','테마별 종목'],['/discussion','토론']];
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -358,6 +380,7 @@ function publicCatalog(query){
  const sort=String(query.get('sort')||'name');
  const limit=Math.min(100,Math.max(1,Number(query.get('limit'))||30));
  const requested=Number(query.get('page'));const pageNumber=Number.isInteger(requested)&&requested>0?requested:1;
+ reconcileStockCatalog();
  let data;try{data=referenceCatalog.all(auth.load())}catch{data=referenceCatalog.all({})}
  const baseStockCount=data.length;
  const ipoMode=category==='공모주'||String(query.get('type')||'').toLowerCase()==='ipo';
@@ -426,6 +449,9 @@ function homePage(req){let result=home.replace(/href="#ranking"/g,'href="/stock/
 function respond(req,res){let u;try{u=new URL(req.url,'http://localhost');decodeURIComponent(u.pathname)}catch{return send(res,400,'Bad request')};if(auth.isRoute(u.pathname))return auth.handle(req,res,u,page).catch(e=>{console.error('Authentication route error',e.code||e.message);if(!res.headersSent)send(res,500,'요청 처리 중 오류가 발생했습니다.');else res.end()});if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,'Method Not Allowed');if(u.pathname==='/health')return send(res,200,'ok','text/plain');
 if(u.pathname==='/api/search'){const result=unifiedSearch(u.searchParams.get('q'),30);return send(res,200,JSON.stringify(result),'application/json; charset=utf-8',req.method==='HEAD')}
 if(u.pathname==='/api/stocks'){return send(res,200,JSON.stringify(publicCatalog(u.searchParams)),'application/json; charset=utf-8',req.method==='HEAD')}
+if(u.pathname==='/api/stocks/status'){reconcileStockCatalog();return send(res,200,JSON.stringify(stockEngine.status()),'application/json; charset=utf-8',req.method==='HEAD')}
+if(u.pathname==='/api/stocks/history'){let ctx;try{ctx=auth.session(req,auth.load())}catch{}if(ctx?.user?.role!=='admin')return send(res,403,JSON.stringify({error:'관리자 권한 필요'}),'application/json; charset=utf-8',req.method==='HEAD');reconcileStockCatalog();const code=u.searchParams.get('code')||'';const result=stockEngine.history(code,100);return send(res,result?200:404,JSON.stringify(result||{error:'종목 없음'}),'application/json; charset=utf-8',req.method==='HEAD')}
+
 if(u.pathname==='/api/ipo/health')return send(res,200,JSON.stringify(ipoEngine.health()),'application/json; charset=utf-8',req.method==='HEAD');
 if(u.pathname==='/api/ipo/status')return send(res,200,JSON.stringify(ipoEngine.health()),'application/json; charset=utf-8',req.method==='HEAD');
 if(u.pathname==='/api/ipo/calendar'){const snapshot=ipoEngine.snapshot(3000),data=ipoPresentation.project(snapshot.records);return send(res,200,JSON.stringify({updatedAt:snapshot.updatedAt,today:data.today,events:data.events,ongoing:data.ongoing,upcoming:data.upcoming}),'application/json; charset=utf-8',req.method==='HEAD')}
@@ -502,4 +528,6 @@ function localizeOriginalImages(html){
 }
 function send(res,status,body,type='text/plain; charset=utf-8',head=false){if(type.startsWith('text/html'))body=localizeOriginalImages(body);res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(head?'':body)}
 ipoEngine.start();
+try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] initial reconcile',e.message)}
+const catalogTimer=setInterval(()=>{try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] periodic reconcile',e.message)}},15*60*1000);catalogTimer.unref();
 http.createServer(respond).listen(process.env.PORT||3000,'0.0.0.0');
