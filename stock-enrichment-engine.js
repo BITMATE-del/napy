@@ -103,4 +103,6 @@ function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}
  function stop(){if(timer)clearInterval(timer);if(initial)clearTimeout(initial);timer=null;initial=null}
  return {start,stop,run,status,candidates};
 }
-module.exports={makeEngine};
+let shared=null;
+function getEngine(options){if(!shared){if(!options?.catalog)throw Error('Catalog must be initialized before using stock enrichment');shared=makeEngine(options)}return shared}
+module.exports={makeEngine,getEngine};
