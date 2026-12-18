@@ -75,7 +75,10 @@ function createCatalog(opts={}){
   filtered.sort((a,b)=>a.name.localeCompare(b.name,'ko'));const take=Math.max(1,Math.min(100,Number(limit)||30)),pages=Math.max(1,Math.ceil(filtered.length/take)),pg=Math.min(pages,Math.max(1,Number(page)||1));return {count:filtered.length,pages,page:pg,limit:take,items:filtered.slice((pg-1)*take,pg*take)};
  }
  function history(code,limit=100){read();const id=norm(code),row=state.records[id];if(!row)return null;return {code:id,record:projection(id),sources:row.sources,changes:state.changes.filter(x=>x.code===id).slice(-Math.min(300,Math.max(1,Number(limit)||100))).reverse()}}
+ function recent(limit=50){read();return state.changes.slice(-Math.min(200,Math.max(1,Number(limit)||50))).reverse()}
  function status(){read();const codes=Object.keys(state.records);const bySource={};for(const r of Object.values(state.records))for(const key of Object.keys(r.sources))bySource[key]=(bySource[key]||0)+1;return {total:codes.length,updatedAt:state.updatedAt,persistedAt:state.lastSavedAt,persisted:!saveError,saveError,bySource,checks:state.checks,changeCount:state.changes.length,duplicateCodes:0,errors:logs.slice(-5)}}
- return {reconcile,all,list,history,status,projection,read};
+ return {reconcile,all,list,history,recent,status,projection,read};
 }
-module.exports={createCatalog,codeOK,fields};
+let singleton;
+const getCatalog=()=>singleton||(singleton=createCatalog());
+module.exports={createCatalog,getCatalog,codeOK,fields};
