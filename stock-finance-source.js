@@ -114,6 +114,21 @@ function chartMatrix(html,title,metrics){
  return labels.map((year,i)=>({year,...Object.fromEntries(metrics.map((metric,k)=>[metric,groups[k][i]]))}));
 }
 
+function extractCompanyFacts(html){
+ const area=plain(sectionMarkup(html,'기업소개'));
+ if(!area)return {};
+ const labels=['설립일','대표자','산업','주요산업','기업형태','종업원수','홈페이지','본사주소','계열사'];
+ const fields={};
+ for(let i=0;i<labels.length;i++){
+  const label=labels[i],at=area.indexOf(label);
+  if(at<0)continue;
+  const start=at+label.length;
+  const next=Math.min(area.length,...labels.filter(x=>x!==label).map(x=>{const p=area.indexOf(x,start);return p>=0?p:area.length}));
+  const value=area.slice(start,next).trim().slice(0,180);
+  if(value)fields[label]=value;
+ }
+ return fields;
+}
 function parsePublicStock(html,code,name){
  if(typeof html!=='string'||html.length<100||html.length>7000000)throw Error('원본 응답 형식 오류');
  if(/verify you are human|captcha challenge|web firewall security policies/i.test(html.slice(0,10000)))throw Error('공개자료 접근 제한');
@@ -131,7 +146,8 @@ function parsePublicStock(html,code,name){
  const datedRows=graphAnnual.length&&(unit==='억원'||/단위\s*:\s*억원/.test(plain(sectionMarkup(html,'실적'))))?graphAnnual:[];
  const balanceRows=graphBalance.length&&(unitBalance==='억원'||/단위\s*:\s*억원/.test(plain(sectionMarkup(html,'재무상태'))))?graphBalance:[];
  const news=extractNews(html);
- return {code,name:pageName||name,annual:datedRows,balance:balanceRows,news,unit:'억원',sourceUrl:SOURCE+'/stock/'+code+'?selectedTab=invest_info',source:'Npay 비상장 공개자료 (재무 원천 제공처는 원문 확인)',observedAt:new Date().toISOString(),verified:!!(datedRows.length||balanceRows.length||news.length),status:datedRows.length||balanceRows.length||news.length?'available':'no_structured_financials'};
+ const companyFacts=extractCompanyFacts(html);
+ return {code,name:pageName||name,annual:datedRows,balance:balanceRows,news,companyFacts,unit:'억원',sourceUrl:SOURCE+'/stock/'+code+'?selectedTab=invest_info',source:'Npay 비상장 공개자료 (재무 원천 제공처는 원문 확인)',observedAt:new Date().toISOString(),verified:!!(datedRows.length||balanceRows.length||news.length||Object.keys(companyFacts).length),status:datedRows.length||balanceRows.length||news.length||Object.keys(companyFacts).length?'available':'no_structured_financials'};
 }
 function createStore({filename=FILENAME,transport=createTransport(),now=Date.now}={}){
  const cache=new Map(),inflight=new Map();let loaded=false;
