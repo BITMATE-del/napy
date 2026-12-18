@@ -535,7 +535,7 @@ else if(p.startsWith('/themes/'))html=themePage(decodeURIComponent(p.slice(8)));
 else if(p==='/news'){const v=sections.news(u);html=page(v.title,v.body,p)}
 else if(p==='/reports'){const v=sections.reports(u);html=page(v.title,v.body,p)}
 else if(p.startsWith('/reports/')){const v=sections.reportDetail(p.slice(9));if(v)html=page(v.title,v.body,'/reports')}
-else if(p==='/discussion'){const v=sections.discussion(u,allStocks());html=page(v.title,v.body,p)}
+else if(p==='/discussion'){res.writeHead(302,{Location:'/stock/rank','Cache-Control':'no-store'});return res.end()}
 else if(p==='/introduction'||p==='/service/intro')html=page('서비스소개',introduction.content,'/introduction');
 else if(p==='/service/faq'||p==='/service/guide'){const v=sections.faq(u);html=page(v.title,v.body,p)}
 else if(p==='/terms')html=page('이용약관','<p class="sub-desc">운영 법인 및 서비스 정책 확정 후 게시됩니다.</p>',p);
