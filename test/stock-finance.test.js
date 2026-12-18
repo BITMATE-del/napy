@@ -19,3 +19,18 @@ test('does not synthesize historical financial figures for a new SPAC',()=>{
  const x=parsePublicStock(fixture({name:'비엔케이제4호기업인수목적',includeData:false}),'020575','비엔케이제4호기업인수목적');
  assert.equal(x.annual.length,0);assert.equal(x.balance.length,0);assert.equal(x.verified,true);
 });
+
+test('parses Npay Musinsa 5-year charts rendered without HTML table',()=>{
+ const years=[21,22,23,24,25].map(x=>'<span>'+x+'/12</span><small>연결(IFRS)</small>').join('');
+ const html='<html><title>무신사 비상장 기업 정보</title><h1>무신사</h1><h2>실적</h2><p>연간 · 매출액 · 영업이익 · 순이익 (단위: 억원)</p>'+years+
+ '<div>4612.8 7084.7 9931.2 12427.3 14678.8</div><div>585.4 112.7-86.1 1028.2 1404.9</div><div>1187.7-473.7-69.4 728.1 77.2</div>'+
+ '<h2>재무상태</h2><p>자산 · 부채 · 자본 (단위: 억원)</p>'+years+
+ '<div>10513.8 14289.7 18231.8 22607.2 24377.2</div><div>5722 9653.4 11420.6 14903.6 21428.9</div><div>4762 4583.9 6727.5 7654.4 2948.3</div>'+
+ '<h2>기업소개</h2><p>온라인 패션 기업</p><p>설립일 2012.06.25 대표자 조남성/조만호 산업 통신 판매업 기업형태 중견기업 종업원수 1,828명 본사주소 서울 성동구</p></html>';
+ const x=parsePublicStock(html,'458860','무신사');
+ assert.equal(x.annual.length,5);
+ assert.equal(x.annual[4].revenue,14678.8);
+ assert.equal(x.annual[2].operatingProfit,-86.1);
+ assert.equal(x.balance[4].assets,24377.2);
+ assert.equal(x.companyFacts['대표자'],'조남성/조만호');
+});
