@@ -22,7 +22,7 @@ function createCatalog(opts={}){
  const persist=()=>{try{fs.mkdirSync(path.dirname(filename),{recursive:true});const tmp=filename+'.'+process.pid+'.tmp';const fd=fs.openSync(tmp,'w',0o600);try{fs.writeFileSync(fd,JSON.stringify({...state,lastSavedAt:clock()}));fs.fsyncSync(fd)}finally{fs.closeSync(fd)}fs.renameSync(tmp,filename);state.lastSavedAt=clock();saveError=null;return true}catch(e){saveError=e.message;logs.push({at:clock(),error:e.message});return false}};
  function reconcile(sources,options={}){
   read();const now=clock();const changes=[],invalid=[],repeated={},seen={};
-  const authorized=new Set(['public','seed','import','ipo']);
+  const authorized=new Set(['public','theme','seed','import','ipo']);
   for(const [source,items] of Object.entries(sources||{})){
    if(!authorized.has(source)||!Array.isArray(items))continue;
    let updated=0,duplicates=0,accepted=0;const ids=new Set();
@@ -35,7 +35,7 @@ function createCatalog(opts={}){
     ids.add(code);accepted++;
     const row=state.records[code]||(state.records[code]={code,firstSeenAt:now,sources:{}});
     const old=row.sources[source];
-    if(!old){if(row.firstSeenAt!==now)changes.push({at:now,code,source,kind:'source_added'});updated++}
+    if(!old){changes.push({at:now,code,source,kind:Object.keys(row.sources).length?'source_added':'first_seen'});}
     const oldFields=old?.fields||{};
     for(const [key,value] of Object.entries(payload)){
      if(Object.prototype.hasOwnProperty.call(oldFields,key)&&!equal(oldFields[key],value))changes.push({at:now,code,source,kind:'field_updated',field:key,before:oldFields[key],after:value});
@@ -54,7 +54,7 @@ function createCatalog(opts={}){
   state.updatedAt=now;
   return {stored:Object.keys(state.records).length,changes:changes.length,duplicateInputs:repeated,accepted:seen,invalid:invalid.slice(0,30),saved:persist(),saveError};
  }
- const priority=['public','seed','ipo','import'];
+ const priority=['public','theme','seed','ipo','import'];
  function projection(code){
   read();const row=state.records[norm(code)];if(!row)return null;const data={code:row.code};
   const provenance={};
