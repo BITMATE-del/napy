@@ -99,7 +99,7 @@ function parsePublicStock(html,code,name){
  const datedRows=annual.length&&unit==='억원'?annual:[];
  const balanceRows=position.length&&unitBalance==='억원'?position:[];
  const news=extractNews(html);
- return {code,name:pageName||name,annual:datedRows,balance:balanceRows,news,unit:'억원',sourceUrl:SOURCE+'/stock/'+code+'?selectedTab=invest_info',source:'Npay 비상장 공개자료 (재무자료 제공처 별도)',observedAt:new Date().toISOString(),verified:!!(datedRows.length||balanceRows.length||news.length),status:datedRows.length||balanceRows.length||news.length?'available':'no_structured_financials'};
+ return {code,name:pageName||name,annual:datedRows,balance:balanceRows,news,unit:'억원',sourceUrl:SOURCE+'/stock/'+code+'?selectedTab=invest_info',source:'Npay 비상장 공개자료 (재무 원천 제공처는 원문 확인)',observedAt:new Date().toISOString(),verified:!!(datedRows.length||balanceRows.length||news.length),status:datedRows.length||balanceRows.length||news.length?'available':'no_structured_financials'};
 }
 function createStore({filename=FILENAME,transport=createTransport(),now=Date.now}={}){
  const cache=new Map(),inflight=new Map();let loaded=false;
@@ -109,7 +109,7 @@ function createStore({filename=FILENAME,transport=createTransport(),now=Date.now
  async function get(code,name){code=String(code||'').toUpperCase();if(!VALID_CODE.test(code))return {available:false,status:'invalid_code'};read();const prior=cache.get(code);
  if(prior&&now()-prior.checkedAt<(prior.available?TTL:FAIL_TTL))return prior;
  if(inflight.has(code))return inflight.get(code);
- const job=(async()=>{let result;try{const response=await transport.get(SOURCE+'/stock/'+code+'?selectedTab=invest_info');const data=parsePublicStock(response.text,code,name);result={available:data.verified,status:data.status,data,checkedAt:now()}}catch(e){result={available:false,status:'source_unavailable',reason:String(e.message||e).slice(0,130),checkedAt:now(),data:prior?.data||null}}cache.set(code,result);persist();return result})();
+ const job=(async()=>{let result;try{const response=await transport.get(SOURCE+'/stock/'+code+'?selectedTab=invest_info');const data=parsePublicStock(response.text,code,name);result={available:data.verified,status:data.status,data,checkedAt:now()}}catch(e){result={available:!!prior?.data?.verified,status:prior?.data?.verified?'stale_source_unavailable':'source_unavailable',reason:String(e.message||e).slice(0,130),checkedAt:now(),data:prior?.data||null,stale:!!prior?.data?.verified}}cache.set(code,result);persist();return result})();
  inflight.set(code,job);try{return await job}finally{inflight.delete(code)}
  }
  return {get,peek};
