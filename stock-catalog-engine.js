@@ -66,8 +66,9 @@ function createCatalog(opts={}){
    if(source==='import'&&['ipoStage','subscriptionStart','subscriptionEnd','listingDate','offeringPrice'].includes(field))continue;
    data[field]=value;provenance[field]=source;
   }}
-  return {...data,sourceProvenance:provenance,firstSeenAt:row.firstSeenAt,lastObservedAt:row.lastSeenAt,sourceCount:Object.keys(row.sources).length};
+  return {...data,sourceProvenance:provenance,sourcesAvailable:Object.keys(row.sources),firstSeenAt:row.firstSeenAt,lastObservedAt:row.lastSeenAt,sourceCount:Object.keys(row.sources).length};
  }
+ function all(options={}){read();return Object.keys(state.records).map(projection).filter(x=>x?.name&&(options.includeIpoOnly||x.sourcesAvailable.some(s=>s!=='ipo')))}
  function list({q='',category='',limit=30,page=1,source='' }={}){
   read();const needle=String(q).normalize('NFKC').toLocaleLowerCase('ko-KR'),filtered=[];
   for(const code of Object.keys(state.records)){const item=projection(code);if(!item?.name)continue;if(category&&category!=='전체'&&category!=='비상장주식'&&item.category!==category&&!(category==='공모주'&&item.sourceProvenance.ipoStage))continue;if(source&&!state.records[code].sources[source])continue;if(needle&&![item.name,item.code,item.englishName||''].some(v=>String(v).toLocaleLowerCase('ko-KR').includes(needle)))continue;filtered.push(item)}
@@ -75,6 +76,6 @@ function createCatalog(opts={}){
  }
  function history(code,limit=100){read();const id=norm(code),row=state.records[id];if(!row)return null;return {code:id,record:projection(id),sources:row.sources,changes:state.changes.filter(x=>x.code===id).slice(-Math.min(300,Math.max(1,Number(limit)||100))).reverse()}}
  function status(){read();const codes=Object.keys(state.records);const bySource={};for(const r of Object.values(state.records))for(const key of Object.keys(r.sources))bySource[key]=(bySource[key]||0)+1;return {total:codes.length,updatedAt:state.updatedAt,persistedAt:state.lastSavedAt,persisted:!saveError,saveError,bySource,checks:state.checks,changeCount:state.changes.length,duplicateCodes:0,errors:logs.slice(-5)}}
- return {reconcile,list,history,status,projection,read};
+ return {reconcile,all,list,history,status,projection,read};
 }
 module.exports={createCatalog,codeOK,fields};
