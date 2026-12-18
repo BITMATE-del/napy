@@ -454,7 +454,7 @@ function ipoHomepagePanels(snapshot){
  const href=x=>'/service/ipo/'+encodeURIComponent(x.code||String(x.id||'').replace(/^ipo:/,''));
  const prep=rows.filter(x=>['underwriter','tech','review','approved','filed'].includes(x.phase)||x.reviewDate||x.approvalDate).sort((a,b)=>String(when(b)).localeCompare(String(when(a)))).slice(0,4);
  const picks=prep.length?prep:rows.filter(x=>x.phase!=='listed').slice(0,4);
- const spotlight=picks.length?picks.map(x=>'<a class="ipo-spotlight-card" href="'+href(x)+'"><div class="ipo-spotlight-stage">'+escape(names[x.phase]||'상장준비')+'</div><strong>'+escape(x.company)+'</strong><small>'+(date(when(x))?escape(date(when(x)))+' · ':'')+'IPO 기업정보 확인</small></a>').join(''):'<p class="ipo-spotlight-empty">현재 확인된 상장 준비 정보가 없습니다.</p>';
+ const spotlight=picks.length?picks.map(x=>'<a class="ipo-spotlight-card" href="'+href(x)+'"><div style="display:flex;gap:12px;align-items:center">'+companyLogos.icon(x.code||String(x.id||'').replace(/^ipo:/,''),x.company)+'<div><div class="ipo-spotlight-stage">'+escape(names[x.phase]||'상장준비')+'</div><strong>'+escape(x.company)+'</strong><small>'+(date(when(x))?escape(date(when(x)))+' · ':'')+'IPO 기업정보 확인</small></div></div></a>').join(''):'<p class="ipo-spotlight-empty">현재 확인된 상장 준비 정보가 없습니다.</p>';
  const fields={subscriptionStart:'청약 시작일',subscriptionEnd:'청약 종료일',listingDate:'상장 예정일',forecastStart:'수요예측 시작일',forecastEnd:'수요예측 종료일',offeringPrice:'공모가',reviewDate:'상장심사 청구일'};
  const changes=(snapshot.changes||[]).filter(x=>x&&x.company&&['new','updated'].includes(x.kind)).filter(x=>x.kind==='new'||Object.keys(x.fields||{}).some(k=>Object.hasOwn(fields,k))).slice(0,5);
  const watch=changes.length?changes.map(x=>{
