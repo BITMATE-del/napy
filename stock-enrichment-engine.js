@@ -65,7 +65,7 @@ function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}
   load();
   if(state.pausedUntil&&Date.parse(state.pausedUntil)>now())return {status:'paused',pausedUntil:state.pausedUntil};
   const scan=candidates(),batch=scan.items.slice(0,opts.batchSize),started=iso(),changes=[];
-  let processed=0,success=0,failed=0,blocked=0;
+  let processed=0,success=0,failed=0,blocked=0,withAnnual=0,withBalance=0,withNews=0,withCompany=0;
   for(const item of batch){
    const code=item.code,prior=state.entries[code]||{},before=finance.peek(code);
    const priorCov=coverage(before),priorState=prior.lastSummary||null;
@@ -73,6 +73,7 @@ function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}
    let value;
    try{value=await finance.get(code,item.name)}catch(e){value={status:'source_unavailable',reason:String(e.message).slice(0,150),available:false}}
    const nowMs=now(),cov=coverage(value),summary={...cov,status:value.status||'unknown'};
+   if(cov.annual)withAnnual++;if(cov.balance)withBalance++;if(cov.news)withNews++;if(cov.company)withCompany++;
    const current=state.entries[code]||prior;
    const fieldValues=flattened(value),valueChanges=[];
    for(const [key,after] of Object.entries(fieldValues)){if(Object.hasOwn(beforeFields,key)&&beforeFields[key]!==after)valueChanges.push({field:key,before:beforeFields[key],after})}
@@ -89,7 +90,7 @@ function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}
    if(failed>=opts.maxErrorsPerRun)break;
   }
   state.changes.unshift(...changes);state.changes=state.changes.slice(0,2000);
-  const outcome={at:started,processed,success,failed,blocked,changed:changes.length,catalogCount:scan.catalogCount,pendingBefore:scan.items.length};
+  const outcome={at:started,processed,success,failed,blocked,changed:changes.length,withAnnual,withBalance,withNews,withCompany,catalogCount:scan.catalogCount,pendingBefore:scan.items.length};
   state.runs.unshift(outcome);state.runs=state.runs.slice(0,400);
   state.lastRunAt=iso();state.lastError=failed?state.entries[batch[Math.max(0,processed-1)]?.code]?.reason||null:null;
   state.nextRunAt=new Date(Math.max(now()+opts.intervalMs,Date.parse(state.pausedUntil||0)||0)).toISOString();
