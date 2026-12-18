@@ -50,7 +50,7 @@ function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}
    const entry=state.entries[code],item=finance.peek(code);
    const cov=coverage(item),score=quality(cov);
    if(!entry&&!item)per.pending++;
-   else if(score>=5)per.complete++;
+   else if(cov.annual>=2&&cov.balance>=2&&cov.company>0&&cov.news>0)per.complete++;
    else if(score>0)per.partial++;
    else if(entry?.status==='source_unavailable'||entry?.status==='blocked')per.error++;
    else per.empty++;
