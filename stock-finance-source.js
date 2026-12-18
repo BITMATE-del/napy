@@ -56,6 +56,25 @@ function matrix(rows,metrics){
  if(new Set(years).size!==years.length)return [];
  return years.map((year,i)=>({year,...Object.fromEntries(metrics.map((label,k)=>[label,measurements[k][i]]))}));
 }
+function extractNews(html){
+ const head=html.search(/<h[1-4][^>]*>\s*뉴스\s*\/\s*공시\s*<\/h[1-4]>/i);
+ if(head<0)return [];
+ let part=html.slice(head,head+25000);
+ const stop=part.slice(70).search(/<h[1-3][^>]*>[^<]*(?:실적|재무상태|기업소개)<\/h[1-3]>/i);
+ if(stop>=0)part=part.slice(0,stop+70);
+ const seen=new Set(),items=[];
+ for(const m of part.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)){
+  const title=plain(m[2]);
+  if(title.length<9||/^(전체보기|더보기|뒤로)/.test(title))continue;
+  let url;try{url=new URL(m[1],SOURCE)}catch{continue}
+  if(url.protocol!=='https:'||url.hostname==='ustock.naver.com'||url.username||url.password)continue;
+  if(seen.has(url.href))continue;seen.add(url.href);
+  const day=title.match(/20\d{2}[.\/-]\d{1,2}[.\/-]\d{1,2}/)?.[0]||null;
+  items.push({title:title.slice(0,180),url:url.href,date:day});
+  if(items.length>=8)break;
+ }
+ return items;
+}
 function parsePublicStock(html,code,name){
  if(typeof html!=='string'||html.length<100||html.length>7000000)throw Error('원본 응답 형식 오류');
  if(/verify you are human|captcha challenge|web firewall security policies/i.test(html.slice(0,10000)))throw Error('공개자료 접근 제한');
@@ -70,7 +89,8 @@ function parsePublicStock(html,code,name){
  const unitBalance=html.slice(Math.max(0,html.indexOf('재무상태')-300),html.indexOf('재무상태')+70000).includes('(단위: 억원)')?'억원':null;
  const datedRows=annual.length&&unit==='억원'?annual:[];
  const balanceRows=position.length&&unitBalance==='억원'?position:[];
- return {code,name:pageName||name,annual:datedRows,balance:balanceRows,unit:'억원',sourceUrl:SOURCE+'/stock/'+code+'?selectedTab=invest_info',source:'Npay 비상장 공개자료 (재무자료 제공처 별도)',observedAt:new Date().toISOString(),verified:!!(datedRows.length||balanceRows.length),status:datedRows.length||balanceRows.length?'available':'no_structured_financials'};
+ const news=extractNews(html);
+ return {code,name:pageName||name,annual:datedRows,balance:balanceRows,news,unit:'억원',sourceUrl:SOURCE+'/stock/'+code+'?selectedTab=invest_info',source:'Npay 비상장 공개자료 (재무자료 제공처 별도)',observedAt:new Date().toISOString(),verified:!!(datedRows.length||balanceRows.length||news.length),status:datedRows.length||balanceRows.length||news.length?'available':'no_structured_financials'};
 }
 function createStore({filename=FILENAME,transport=createTransport(),now=Date.now}={}){
  const cache=new Map(),inflight=new Map();let loaded=false;
