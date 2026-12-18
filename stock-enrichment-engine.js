@@ -80,7 +80,7 @@ function makeEngine({catalog,finance=facts,market=null,filename=FILE,now=Date.no
    for(const [key,after] of Object.entries(fieldValues)){if(Object.hasOwn(beforeFields,key)&&beforeFields[key]!==after)valueChanges.push({field:key,before:beforeFields[key],after})}
    const changed=valueChanges.length>0||(priorState&&JSON.stringify(priorState)!==JSON.stringify(summary));
    if(changed)changes.push({at:iso(),code,company:item.name,fields:valueChanges.slice(0,60),beforeCoverage:priorState,afterCoverage:summary});
-   const message=String(value.reason||marketResult?.reason||'').slice(0,180);
+   const message=[value.reason,marketResult?.reason].filter(Boolean).join(' | ').slice(0,180);
    const sourceBlocked=/\b(?:401|403|429)\b|robots|접근 제한|blocked|rate limit/i.test(message);
    const failure=value.status==='source_unavailable'||value.status==='invalid_code'||marketResult?.status==='source_unavailable';
    state.entries[code]={...current,name:item.name,lastAttemptMs:nowMs,lastAttemptAt:iso(),lastSummary:summary,fieldValues,status:sourceBlocked?'blocked':value.status,
