@@ -10,8 +10,8 @@ const href=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&
 function render(stock,u,ipoRecord,snapshot={}){
  const name=String(stock?.[0]||'').trim(),code=String(stock?.[1]||''),category=stock?.[2]||'',market=stock?.[3]||'';
  const raw=u.searchParams.get('selectedTab')||u.searchParams.get('tab')||'invest_info';
- const tab=['discussion','ipo','price'].includes(raw)?raw:'invest_info';
- const nav=[['price','시세'],['invest_info','투자정보'],['discussion','토론'],['ipo','IPO']];
+ const tab=['ipo','price'].includes(raw)?raw:'invest_info';
+ const nav=[['price','시세'],['invest_info','투자정보'],['ipo','IPO']];
  const item=(snapshot.records||[]).find(x=>x.code===code)||ipoRecord||null;
  const descriptions=[item?.intro,item?.description].filter(Boolean);
  const description=descriptions[0]||'';
@@ -39,12 +39,11 @@ function render(stock,u,ipoRecord,snapshot={}){
  const ipoSection='<section class="rich-stock-panel" id="rich-panel-5"><div class="rich-stock-panel-head"><h2>IPO 정보</h2><a href="/service/ipo/'+encodeURIComponent(code)+'">공모주 상세 보기 ›</a></div><dl class="rich-stock-facts">'+ipoRows.map(([a,b])=>'<div><dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd></div>').join('')+'</dl></section>';
  const summary='<aside class="rich-stock-side"><h3>기업 정보</h3><strong>'+esc(name)+'</strong><p>'+esc(description||'공개 기업정보를 확인해 보세요.')+'</p><div class="rich-stock-side-links">'+(source?'<a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">기업정보 원문 보기 ›</a>':'')+(filing?'<a href="'+esc(filing)+'" target="_blank" rel="noopener noreferrer">전자공시 원문 보기 ›</a>':'')+'<a href="/service/ipo">IPO 캘린더 ›</a></div><small>정보는 수집 시점 이후 변경될 수 있습니다.</small></aside>';
  const investment='<div class="rich-stock-subtabs"><strong>뉴스/공시</strong><span>실적</span><span>재무</span><span>기업분석</span></div><div class="rich-stock-pills">'+pills+'</div><div class="rich-stock-columns"><div><section class="rich-stock-panel" id="rich-panel-0"><div class="rich-stock-panel-head"><h2>뉴스/공시</h2><a href="/news">전체보기 ›</a></div><div class="rich-stock-news">'+newsHtml+'</div></section>'+financial('실적',1,'공개 재무자료',['매출액','영업이익','순이익'],[['매출액',item?.revenue],['순이익',item?.netIncome]])+financial('재무상태',2,'공개 재무자료',['자산','부채','자본'])+overview+share+ipoSection+'</div>'+summary+'</div>';
- const discussion='<div class="rich-stock-empty-state"><h2>종목 토론</h2><p>현재 제공되는 종목 토론 게시글이 없습니다.</p></div>';
  const ipoContent='<div class="rich-stock-columns"><div>'+ipoSection+'</div>'+summary+'</div>';
- const content=tab==='discussion'?discussion:tab==='ipo'?ipoContent:investment;
+ const content=tab==='ipo'?ipoContent:investment;
  const style=`<style id="rich-stock-detail-20261218">
 .rich-stock-top{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:0 0 24px}.rich-stock-top h1{font-size:26px;font-weight:730;letter-spacing:-.65px;margin:0 0 8px}.rich-stock-muted{font-size:13px;color:#89939b}.rich-price-link{color:#178b70;margin-left:12px;font-size:12px;text-decoration:none}.rich-stock-status{text-align:right}.rich-stock-status strong{display:block;font-size:19px}.rich-stock-status small{font-size:12px;color:#a1a8af;display:block;margin-top:7px}
-.rich-stock-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid #e4e6e9;margin:0 0 0}.rich-stock-tabs a{text-align:center;text-decoration:none;border-bottom:2px solid transparent;color:#77818b;font-size:17px;font-weight:560;padding:18px 8px}.rich-stock-tabs a.active{color:#151b22;border-color:#171e25;font-weight:700}
+.rich-stock-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #e4e6e9;margin:0 0 0}.rich-stock-tabs a{text-align:center;text-decoration:none;border-bottom:2px solid transparent;color:#77818b;font-size:17px;font-weight:560;padding:18px 8px}.rich-stock-tabs a.active{color:#151b22;border-color:#171e25;font-weight:700}
 .rich-stock-subtabs{display:flex;gap:9px;align-items:center;border-bottom:1px solid #edf0f2;padding:19px 0}.rich-stock-subtabs>*{background:#f6f7f8;border-radius:20px;padding:7px 15px;font-size:13px;color:#747c85;font-weight:500}.rich-stock-subtabs>strong{background:#323b44;color:white}
 .rich-stock-pills{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0}.rich-stock-pills a{background:#f5f6f7;border-radius:16px;padding:7px 12px;color:#65707a;font-size:12px;text-decoration:none}
 .rich-stock-columns{display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:40px;align-items:start}
