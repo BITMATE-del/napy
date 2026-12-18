@@ -6,6 +6,7 @@ const ipoDetail=require('./ipo-detail');
 const notices=require('./notices');
 const introduction=require('./introduction');
 const sections=require('./sections');
+const richStockDetail=require('./stock-rich-detail');
 const ipoLive=require('./ipo-live');
 const ipoEngine=require('./ipo-engine');
 const ipoPresentation=require('./ipo-presentation');
@@ -497,7 +498,7 @@ else if(p==='/stock/rank')html=rank(u.searchParams);
 else if(p==='/service/ipo') {const tab=u.searchParams.get('selectedTab')||'';const v=tab==='FAQ'||tab==='OFFER_SUBSCRIPTION'?sections.ipoTrade(u,ipoEngine.snapshot(3000)):sections.calendar(u,ipoEngine.snapshot(3000));let custom='';try{custom=securities.teaser(auth.load())}catch{}html=page(v.title,v.body+securities.css+custom,p,tab)}
 else if(p.startsWith('/service/ipo/')){const code=decodeURIComponent(p.slice('/service/ipo/'.length));const v=ipoDetail.render(code,ipoEngine.find(code));if(v)html=page(v.title,v.body,'/service/ipo')}
 else if(p==='/search')html=search(u.searchParams.get('q')||'');
-else if(p.startsWith('/stock/')){const id=decodeURIComponent(p.slice(7));const aliases={"DEMO-D":"389930","DEMO-B":"408480","DEMO-C":"341650","DEMO-F":"458860","DEMO-E":"419350","DEMO-A":"350920","DEMO-G":"416920","DEMO-H":"323530","DEMO-J":"238930"};const item=allStocks().find(x=>x[1]===(aliases[id]||id));if(item){const v=sections.stock(item,u,ipoEngine.find(item[1]));html=page(v.title,v.body,'/stock/rank')}}
+else if(p.startsWith('/stock/')){const id=decodeURIComponent(p.slice(7));const aliases={"DEMO-D":"389930","DEMO-B":"408480","DEMO-C":"341650","DEMO-F":"458860","DEMO-E":"419350","DEMO-A":"350920","DEMO-G":"416920","DEMO-H":"323530","DEMO-J":"238930"};const item=allStocks().find(x=>x[1]===(aliases[id]||id));if(item){const mode=u.searchParams.get('selectedTab')||u.searchParams.get('tab');const v=mode==='price'?sections.stock(item,u,ipoEngine.find(item[1])):richStockDetail.render(item,u,ipoEngine.find(item[1]),ipoEngine.snapshot(3000));html=page(v.title,v.body,'/stock/rank')}}
 else if(p==='/themes')html=themes();
 else if(p.startsWith('/themes/'))html=themePage(decodeURIComponent(p.slice(8)));
 else if(p==='/news'){const v=sections.news(u);html=page(v.title,v.body,p)}
