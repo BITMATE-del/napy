@@ -1,6 +1,7 @@
 'use strict';
 const crypto=require('node:crypto');
 const securities=require('./securities');
+const ipoEngine=require('./ipo-engine');
 const css=require('./member-page-style');
 const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=x=>Number(x||0).toLocaleString('ko-KR',{maximumFractionDigits:6});
@@ -47,30 +48,31 @@ const header=body=>css+'<section class="ipo-my-root"><header class="ipo-my-top">
 function view(db,user){
  const records=securities.holdings(db,user.id).filter(x=>x.qty>0||x.reserved>0),active=records.filter(x=>x.qty>0);
  const cost=active.reduce((s,x)=>s+x.qty*x.avg,0);
- const hasQuotes=active.every(x=>x.item.referenceSell>0);
- const marketValue=hasQuotes?active.reduce((s,x)=>s+x.qty*x.item.referenceSell,0):null;
+ const offer=x=>{const row=ipoEngine.find(x.item.code);const price=Number(row?.offeringPrice);if(Number.isFinite(price)&&price>0)return price;const min=Number(x.item.priceMin),max=Number(x.item.priceMax);return min>0&&min===max?min:null};
+ const hasQuotes=active.every(x=>offer(x)!==null);
+ const marketValue=hasQuotes?active.reduce((s,x)=>s+x.qty*offer(x),0):null;
  const pnl=marketValue===null?null:marketValue-cost;
  const percentage=pnl!==null&&cost>0?pnl/cost*100:null;
  const tone=v=>v===null?'ipo-my-flat':v>0?'ipo-my-up':v<0?'ipo-my-down':'ipo-my-flat';
- const summary='<div class="ipo-my-summary"><div class="ipo-my-kpis"><div><small>보유 종목수</small><strong>'+active.length+'개</strong></div><div><small>총 평가금액</small><strong>'+(marketValue===null?'미제공':won(marketValue))+'</strong></div></div><div class="ipo-my-return"><small>평가손익 · 내부 관리 기준단가</small><strong class="'+tone(pnl)+'">'+(pnl===null?'미제공':signed(pnl)+' <b>('+(percentage===null?'—':(percentage>=0?'+':'')+percentage.toFixed(2)+'%')+')</b>')+'</strong></div></div>';
+ const summary='<div class="ipo-my-summary"><div class="ipo-my-kpis"><div><small>보유 종목수</small><strong>'+active.length+'개</strong></div><div><small>총 평가금액</small><strong>'+(marketValue===null?'미제공':won(marketValue))+'</strong></div></div><div class="ipo-my-return"><small>평가손익</small><strong class="'+tone(pnl)+'">'+(pnl===null?'미제공':signed(pnl)+' <b>('+(percentage===null?'—':(percentage>=0?'+':'')+percentage.toFixed(2)+'%')+')</b>')+'</strong></div></div>';
  const cards=records.map(x=>{
- const p=x.item.referenceSell>0&&x.qty>0?x.item.referenceSell:null,profit=p===null?null:(p-x.avg)*x.qty;
+ const p=x.qty>0?offer(x):null,profit=p===null?null:(p-x.avg)*x.qty;
  const rate=p!==null&&x.avg>0?(p-x.avg)/x.avg*100:null;
  const type=x.item.type==='IPO'?'공모주':x.item.type==='PRE_IPO'?'상장예정주':'일반';
- return '<article class="ipo-my-stock"><div class="ipo-my-stock-top"><span class="ipo-my-icon">'+esc(x.item.name.slice(0,1))+'</span><div class="ipo-my-identity"><strong>'+esc(x.item.name)+'</strong><small>'+esc(type)+'</small></div><div class="ipo-my-gain '+tone(profit)+'"><span>'+(rate===null?'평가 미제공':(rate>=0?'+':'')+rate.toFixed(2)+'%')+'</span><span>'+(profit===null?'—':signed(profit))+'</span></div></div><div class="ipo-my-metrics"><div class="ipo-my-metric"><span>보유수량</span><strong>'+fmt(x.qty)+'주</strong></div><div class="ipo-my-metric"><span>기준가</span><strong>'+(p===null?'미제공':won(p))+'</strong></div><div class="ipo-my-metric"><span>매입단가</span><strong>'+won(x.avg)+'</strong></div><div class="ipo-my-metric"><span>평가금액</span><strong>'+(p===null?'미제공':won(x.qty*p))+'</strong></div></div>'+(x.reserved?'<div class="ipo-my-pending">상장예정 예약수량 '+fmt(x.reserved)+'주</div>':'')+'</article>'
+ return '<article class="ipo-my-stock"><div class="ipo-my-stock-top"><span class="ipo-my-icon">'+esc(x.item.name.slice(0,1))+'</span><div class="ipo-my-identity"><strong>'+esc(x.item.name)+'</strong><small>'+esc(type)+'</small></div><div class="ipo-my-gain '+tone(profit)+'"><span>'+(rate===null?'평가 미제공':(rate>=0?'+':'')+rate.toFixed(2)+'%')+'</span><span>'+(profit===null?'—':signed(profit))+'</span></div></div><div class="ipo-my-metrics"><div class="ipo-my-metric"><span>보유수량</span><strong>'+fmt(x.qty)+'주</strong></div><div class="ipo-my-metric"><span>공모가</span><strong>'+(p===null?'미제공':won(p))+'</strong></div><div class="ipo-my-metric"><span>매입단가</span><strong>'+won(x.avg)+'</strong></div><div class="ipo-my-metric"><span>평가금액</span><strong>'+(p===null?'미제공':won(x.qty*p))+'</strong></div></div>'+(x.reserved?'<div class="ipo-my-pending">상장예정 예약수량 '+fmt(x.reserved)+'주</div>':'')+'</article>'
  }).join('');
  const movements=(db.securities?.events||[]).filter(x=>x.memberId===user.id&&['GRANT','CONFIRM','BUY','SELL','RECALL','TRANSFER_OUT'].includes(x.action)).slice().reverse().slice(0,30);
  const movementHtml=movements.map(x=>{
  const inbound=['GRANT','CONFIRM','BUY'].includes(x.action),item=securities.find(db,x.itemId);
- return '<article class="ipo-my-event"><div class="ipo-my-event-head"><span class="ipo-my-pill '+(inbound?'':'out')+'">'+(inbound?'입고':'출고')+'</span><span class="ipo-my-icon-small">✺</span><div class="ipo-my-event-name"><strong>'+esc(item?.name||x.code)+'</strong><small>'+dt(x.at)+'</small></div><div class="ipo-my-event-right"><strong>'+fmt(x.qty)+'주</strong><small>'+won(x.price)+'</small></div></div><div class="ipo-my-event-bottom"><span>총금액 · 내부 기록</span><strong>'+won(x.qty*x.price)+'</strong></div></article>';
+ return '<article class="ipo-my-event"><div class="ipo-my-event-head"><span class="ipo-my-pill '+(inbound?'':'out')+'">'+(inbound?'입고':'출고')+'</span><span class="ipo-my-icon-small">✺</span><div class="ipo-my-event-name"><strong>'+esc(item?.name||x.code)+'</strong><small>'+dt(x.at)+'</small></div><div class="ipo-my-event-right"><strong>'+fmt(x.qty)+'주</strong><small>'+won(x.price)+'</small></div></div><div class="ipo-my-event-bottom"><span>총 매수금액</span><strong>'+won(x.qty*x.price)+'</strong></div></article>';
  }).join('');
  const applications=requests(db).filter(x=>x.userId===user.id).slice(0,25).map(x=>'<div class="ipo-my-request"><div><strong>'+esc(x.name)+' · '+fmt(x.qty)+'주</strong><small>'+dt(x.createdAt)+' · '+esc(x.broker)+' (····'+esc(x.accountLast4)+')</small></div><span class="ipo-my-state">'+esc(labels[x.status]||x.status)+'</span></div>').join('');
  const content='<h1 class="ipo-my-title">'+esc(user.name)+'님의 보유 종목</h1>'+summary+
  '<div class="ipo-my-list">'+(cards||'<div class="ipo-my-empty">현재 지급되거나 예약된 종목이 없습니다.</div>')+'</div>'+
- '<div class="ipo-my-cta"><a href="/account/transfer">⇄ &nbsp; 내 계좌로 옮기기</a></div>'+
+ '<div class="ipo-my-cta"><a href="/account/transfer">⇄ &nbsp; 출고 신청</a></div>'+
  '<hr class="ipo-my-divider"><h2 class="ipo-my-section-title">입고/출고 내역</h2>'+(movementHtml||'<p class="ipo-my-none">입고/출고 내역이 없습니다.</p>')+
  '<hr class="ipo-my-divider"><h2 class="ipo-my-section-title">◷ 출고 신청 목록</h2>'+(applications||'<p class="ipo-my-none">출고 신청 내역이 없습니다.</p>')+
- '<p class="ipo-my-foot">수량·평균단가·평가금액은 플랫폼 내부 관리기록입니다. 기준가는 실제 거래소 시세가 아닙니다. 출고 신청은 외부 증권사로 자동 이전되지 않으며 별도 검토가 필요합니다.</p><nav class="ipo-my-links"><a href="/account/settings">회원정보</a><a href="/service/ipo">IPO 캘린더</a></nav>';
+ '<p class="ipo-my-foot">표시된 보유내역은 실제 증권사 계좌 잔고와 다를 수 있습니다.</p><nav class="ipo-my-links"><a href="/account/settings">회원정보</a><a href="/service/ipo">IPO 캘린더</a></nav>';
  return header(content);
 }
 function transferForm(db,user,csrf,error){
@@ -82,7 +84,7 @@ function transferForm(db,user,csrf,error){
  '<label class="ipo-my-field"><span>신청 수량</span><input name="qty" type="number" min="0.000001" step="any" required></label>'+
  '<label class="ipo-my-field"><span>등록 증권사</span><input value="'+esc(user.broker)+'" readonly></label>'+
  '<label class="ipo-my-field"><span>등록 계좌</span><input value="····'+esc(String(user.account||'').slice(-4))+'" readonly></label>'+
- '<p class="ipo-my-info">이 기능은 출고 검토 신청만 접수합니다. 실제 주식의 증권사 이전이나 소유권 이전은 자동으로 실행되지 않습니다.</p>'+
+ '<p class="ipo-my-info">공모주는 상장당일 오전 8시 이후 본인 증권계좌로 이전 가능합니다. 신청 접수만으로 이전이 완료되지는 않습니다.</p>'+
  '<button '+(eligible.length?'':'disabled')+'>출고 검토 신청</button></form><div class="ipo-my-cta"><a href="/account">‹ 마이페이지 돌아가기</a></div>');
 }
 function adminQueue(db,csrf){
