@@ -226,13 +226,15 @@ function rank(query){
  const tabs=[['all','전체종목'],['general','일반종목'],['volume','거래많은'],['rise','상승률 높은'],['listing','상장준비 시작'],['cap','예상시총 높은'],['revenue','매출이 상승한']];
  const filter=tabs.some(x=>x[0]===sort)?sort:'all';
  let selected=allStocks();
+ const selectedCategory=String(query.get('category')||'').slice(0,60);
+ if(selectedCategory&&selectedCategory!=='전체'&&selectedCategory!=='비상장주식')selected=selected.filter(x=>x[2]===selectedCategory);
  if(filter==='general'||filter==='listing')selected=selected.filter(x=>x[3]==='일반');
  if(filter==='volume')selected.sort((a,b)=>(parseInt(b[5])||0)-(parseInt(a[5])||0));
  if(filter==='cap')selected.sort((a,b)=>(parseFloat(String(b[4]).replace(/[^0-9.]/g,''))||0)-(parseFloat(String(a[4]).replace(/[^0-9.]/g,''))||0));
  if(filter==='rise')selected.sort((a,b)=>(parseFloat(b[7])||0)-(parseFloat(a[7])||0));
  const size=50,total=Math.max(1,Math.ceil(selected.length/size));
  const n=Number(query.get('page')||1),pg=Math.min(total,Math.max(1,Number.isInteger(n)?n:1));
- const href=p=>'/stock/rank?sort='+encodeURIComponent(filter)+'&page='+p;
+ const href=p=>'/stock/rank?sort='+encodeURIComponent(filter)+(selectedCategory?'&category='+encodeURIComponent(selectedCategory):'')+'&page='+p;
  const controls=[];
  if(pg>1)controls.push('<a href="'+href(pg-1)+'">‹ 이전</a>');
  for(let i=Math.max(1,pg-3);i<=Math.min(total,pg+3);i++)controls.push('<a href="'+href(i)+'" class="'+(i===pg?'current':'')+'" aria-current="'+(i===pg?'page':'false')+'">'+i+'</a>');
@@ -240,7 +242,7 @@ function rank(query){
  const css='<style>.stock-result-count{font-size:13px;color:#8d969e;margin:20px 0}.stock-page-nav{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:29px 0}.stock-page-nav a{text-decoration:none;border:1px solid #dce1e5;border-radius:5px;padding:8px 11px;color:#59656e;font-size:13px}.stock-page-nav a.current{color:#fff;background:#273039;border-color:#273039}.list-company-icon{overflow:hidden}.list-company-icon img{width:100%;height:100%;object-fit:contain}</style>';
  return page('종목 순위',css+note+'<div class="ranking-title"><h2>종목 순위</h2><span>종목명·코드 공개 자료 · 일부 가격은 2026.12.17 참고자료</span></div>'+
  '<div class="rank-filters">'+tabs.map(([k,t])=>'<a href="/stock/rank?sort='+k+'" class="'+(k===filter?'selected':'')+'">'+t+'</a>').join('')+'</div>'+
- '<p class="stock-result-count">종목 '+selected.length.toLocaleString('ko-KR')+'개 · '+pg+' / '+total+'페이지</p>'+
+ '<p class="stock-result-count">'+(selectedCategory?escape(selectedCategory)+' · ':'')+'종목 '+selected.length.toLocaleString('ko-KR')+'개 · '+pg+' / '+total+'페이지</p>'+
  stockRows(selected.slice((pg-1)*size,pg*size),(pg-1)*size)+
  '<nav class="stock-page-nav" aria-label="종목 목록 페이지">'+controls.join('')+'</nav>'+
  '<p class="rank-disclaimer">종목명·코드는 공개자료이며, 실시간 시세·체결내역은 연결되지 않았습니다. 미제공 값을 실제 가격으로 표시하지 않습니다.</p>','/stock/rank')
