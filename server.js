@@ -1,5 +1,5 @@
 const referenceCatalog=require('./reference-catalog');
-const stockEngine=require('./stock-catalog-engine').createCatalog();
+const stockEngine=require('./stock-catalog-engine').getCatalog();
 const securities=require('./securities');
 const auth=require('./auth');
 const ipoDetail=require('./ipo-detail');
