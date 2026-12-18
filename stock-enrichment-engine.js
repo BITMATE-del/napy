@@ -1,7 +1,7 @@
 'use strict';
 // Persistent, bounded, source-policy-aware enrichment scheduler for the entire
 // public stock catalog. This does not affect account balances or transaction data.
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const facts=require('./stock-finance-source');
 const MINUTE=60000,HOUR=60*MINUTE,DAY=24*HOUR;
 const FILE=process.env.STOCK_ENRICH_PATH||'/data/stock-enrich-state.json';
@@ -26,6 +26,7 @@ function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}
  function persist(){try{fs.mkdirSync(path.dirname(filename),{recursive:true});const tmp=filename+'.'+process.pid+'.tmp';fs.writeFileSync(tmp,JSON.stringify(state),{mode:0o600});fs.renameSync(tmp,filename);saveError=null;return true}catch(e){saveError=e.message;console.error('[stock-enrich] save',e.message);return false}}
  const coverage=x=>{const d=x?.data||{};return {annual:d.annual?.length||0,balance:d.balance?.length||0,news:d.news?.length||0,company:Object.keys(d.companyFacts||{}).length}};
  const quality=c=>Object.values(c).reduce((a,b)=>a+b,0);
+ function flattened(row){const value=row?.data||{},out={};for(const field of ['annual','balance'])for(const y of value[field]||[]){const year=Number(y.year);if(!Number.isInteger(year))continue;for(const [k,v] of Object.entries(y)){if(k==='year'||typeof v!=='number'||!Number.isFinite(v))continue;out[field+'.'+year+'.'+k]=v}}for(const [k,v] of Object.entries(value.companyFacts||{}))if(typeof v==='string')out['company.'+k]=v;return out}
  function candidates(){
   load();const items=catalog.all({includeIpoOnly:true}).filter(x=>valid(normalize(x.code))&&x.name);
   // A catalog record is unique by code, even if several sources found it.
@@ -67,16 +68,19 @@ function makeEngine({catalog,finance=facts,filename=FILE,now=Date.now,options={}
   for(const item of batch){
    const code=item.code,prior=state.entries[code]||{},before=finance.peek(code);
    const priorCov=coverage(before),priorState=prior.lastSummary||null;
+   const beforeFields=prior.fieldValues||flattened(before);
    let value;
    try{value=await finance.get(code,item.name)}catch(e){value={status:'source_unavailable',reason:String(e.message).slice(0,150),available:false}}
    const nowMs=now(),cov=coverage(value),summary={...cov,status:value.status||'unknown'};
    const current=state.entries[code]||prior;
-   const changed=priorState&&JSON.stringify(priorState)!==JSON.stringify(summary);
-   if(changed){changes.push({at:iso(),code,company:item.name,before:priorState,after:summary})}
+   const fieldValues=flattened(value),valueChanges=[];
+   for(const [key,after] of Object.entries(fieldValues)){if(Object.hasOwn(beforeFields,key)&&beforeFields[key]!==after)valueChanges.push({field:key,before:beforeFields[key],after})}
+   const changed=valueChanges.length>0||(priorState&&JSON.stringify(priorState)!==JSON.stringify(summary));
+   if(changed)changes.push({at:iso(),code,company:item.name,fields:valueChanges.slice(0,60),beforeCoverage:priorState,afterCoverage:summary});
    const message=String(value.reason||'').slice(0,180);
    const sourceBlocked=/\b(?:401|403|429)\b|robots|접근 제한|blocked|rate limit/i.test(message);
    const failure=value.status==='source_unavailable'||value.status==='invalid_code';
-   state.entries[code]={...current,name:item.name,lastAttemptMs:nowMs,lastAttemptAt:iso(),lastSummary:summary,status:sourceBlocked?'blocked':value.status,
+   state.entries[code]={...current,name:item.name,lastAttemptMs:nowMs,lastAttemptAt:iso(),lastSummary:summary,fieldValues,status:sourceBlocked?'blocked':value.status,
     failures:failure?(prior.failures||0)+1:0,reason:message,lastChangedAt:changed?iso():prior.lastChangedAt||null};
    processed++;if(failure){failed++;if(sourceBlocked){blocked++;state.pausedUntil=new Date(now()+24*HOUR).toISOString();break}}else success++;
    // A bounded batch deliberately stops before repeated source failures,
