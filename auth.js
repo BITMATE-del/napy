@@ -88,6 +88,48 @@ function validProfile(f){const name=String(f.name||'').trim(),dob=String(f.dob||
 function sameOrigin(req){const fetchSite=req.headers['sec-fetch-site'];if(fetchSite&&fetchSite!=='same-origin'&&fetchSite!=='none')return false;const origin=req.headers.origin;if(!origin)return true;try{return new URL(origin).host===(req.headers['x-forwarded-host']||req.headers.host)}catch{return false}}
 const counts=new Map();function rate(req,name,limit,period){const id=name+'|'+String(req.headers['x-forwarded-for']||req.socket.remoteAddress||'').split(',')[0],now=Date.now(),arr=(counts.get(id)||[]).filter(x=>x>now-period);arr.push(now);counts.set(id,arr);return arr.length<=limit}
 function body(req,limit=16000){return new Promise((resolve,reject)=>{let value='',bytes=0;req.on('data',c=>{bytes+=c.length;if(bytes>limit){reject(Error('Too large'));req.destroy()}else value+=c.toString('utf8')});req.on('end',()=>resolve(Object.fromEntries(new URLSearchParams(value))));req.on('error',reject)})}
+function multipartBody(req,limit=1100000){
+ const content=String(req.headers['content-type']||'');
+ const match=content.match(/^multipart\/form-data;\s*boundary=(?:"([^"]{1,70})"|([^;\s]{1,70}))/i);
+ if(!match) return Promise.reject(new Error('파일 업로드 형식이 올바르지 않습니다.'));
+ const boundary=Buffer.from('--'+(match[1]||match[2]),'ascii');
+ return new Promise((resolve,reject)=>{
+  const chunks=[];let size=0,done=false;
+  const fail=e=>{if(done)return;done=true;reject(e)};
+  req.on('data',chunk=>{size+=chunk.length;if(size>limit){fail(new Error('로고 이미지 크기는 800KB 이하로 선택해 주세요.'));req.destroy();return}chunks.push(chunk)});
+  req.on('error',fail);
+  req.on('end',()=>{
+   if(done)return;
+   try{
+    const buffer=Buffer.concat(chunks),fields={};let pos=0,count=0;
+    while(true){
+     const start=buffer.indexOf(boundary,pos);if(start<0)break;
+     let head=start+boundary.length;
+     if(buffer[head]===45&&buffer[head+1]===45)break;
+     if(buffer[head]!==13||buffer[head+1]!==10)throw Error('첨부 형식이 올바르지 않습니다.');
+     head+=2;
+     const sep=buffer.indexOf(Buffer.from('\r\n\r\n'),head);
+     if(sep<0||sep-head>12000)throw Error('첨부 헤더가 올바르지 않습니다.');
+     const headers=buffer.toString('utf8',head,sep),disposition=headers.match(/Content-Disposition:\s*form-data;\s*name="([a-zA-Z0-9_]{1,50})"(?:;\s*filename="([^"\r\n]{0,200})")?/i);
+     if(!disposition)throw Error('첨부 필드가 올바르지 않습니다.');
+     const bodyStart=sep+4,next=buffer.indexOf(boundary,bodyStart);
+     if(next<0||next<bodyStart+2||buffer[next-2]!==13||buffer[next-1]!==10)throw Error('첨부 내용이 올바르지 않습니다.');
+     const part=buffer.subarray(bodyStart,next-2),name=disposition[1],fileName=disposition[2];
+     if(++count>35)throw Error('입력 항목이 너무 많습니다.');
+     if(fileName!==undefined){
+      if(name!=='logoFile')throw Error('허용되지 않는 첨부파일입니다.');
+      if(part.length)fields.logoFile={bytes:Buffer.from(part),contentType:headers.match(/Content-Type:\s*([^\r\n]+)/i)?.[1]?.trim().toLowerCase()||'',filename:fileName};
+     }else{
+      if(part.length>5000)throw Error('입력값이 너무 깁니다.');
+      fields[name]=part.toString('utf8');
+     }
+     pos=next;
+    }
+    done=true;resolve(fields);
+   }catch(e){fail(e)}
+  });
+ });
+}
 async function handle(req,res,url,page){let db;try{db=load()}catch{return textError(res,'회원 저장소가 준비되지 않았습니다.',503)}
 const requestPath=url.pathname.replace(/\/$/,'')||'/',standalone=requestPath==='/ADMIN'||requestPath.startsWith('/ADMIN/'),p=standalone?'/admin'+requestPath.slice(6):requestPath;let ctx=session(req,db);
 const view=(title,contents,status=200)=>answer(res,standalone?standaloneAdmin.render(title,securities.css+referenceCatalog.css+contents,ctx?.user,ctx?.token,ctx?csrf(ctx.token):''):decorate(page(title,css+securities.css+contents,'/account'),req,db),status);
@@ -102,8 +144,9 @@ else{const mid=p.split('/')[3];title='회원별 종목관리';out=securities.mem
 }else if(p==='/admin/stocks-history'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 변경이력';out=stockHistoryView(url)}else if(p==='/admin/company-logos'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='기업 로고 관리';out=stockLogoAdminView(csrf(ctx.token))}else if(p==='/admin/stock-enrichment'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 정보 수집';out=enrichmentAdminView()}else if(p==='/admin/ipo'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='IPO 정보 수집';out=ipoAdmin.render(ipoEngine.diagnostics())}else if(p==='/admin/password'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='비밀번호 변경';out=adminPasswordView(ctx)}else if(p.startsWith('/admin/member/')){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');const x=db.users.find(y=>y.id===p.split('/')[3]&&y.role==='member');if(!x)return textError(res,'회원이 없습니다.',404);title='회원 상세';out=detailView(x,ctx)}else return textError(res,'찾을 수 없는 페이지입니다.',404);return view(title,out)}
 if(req.method!=='POST')return textError(res,'허용되지 않은 요청입니다.',405);
 if(!sameOrigin(req))return textError(res,'잘못된 요청 출처입니다.',403);
-if(!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return textError(res,'지원하지 않는 입력입니다.',415);
-let form;try{form=await body(req,p==='/admin/reference-import'?800000:16000)}catch{return textError(res,'입력 내용이 너무 깁니다.',413)}
+const uploadForm= /^\/admin\/securities\/(new|[a-f0-9]{24})$/.test(p)&&String(req.headers['content-type']||'').startsWith('multipart/form-data;');
+if(!uploadForm&&!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return textError(res,'지원하지 않는 입력입니다.',415);
+let form;try{form=uploadForm?await multipartBody(req):await body(req,p==='/admin/reference-import'?800000:16000)}catch(e){return textError(res,uploadForm?e.message:'입력 내용이 너무 깁니다.',413)}
 // Re-read the persisted store after the asynchronous body finishes so concurrent requests do not overwrite another member's updates.
 try{db=load();ctx=session(req,db)}catch{return textError(res,'저장 정보를 다시 불러올 수 없습니다.',503)}
 const grant=(x,where)=>{const token=rnd(32);db.sessions=db.sessions.filter(s=>s.expires>Date.now());db.sessions.push({id:x.id,token:sha(token),expires:Date.now()+7*86400000});save(db);redirect(res,where,cookie(req,token,604800))};
@@ -121,7 +164,7 @@ if(p==='/admin/reference-import'){if(!rate(req,'reference-import',5,3600000))ret
 try{referenceCatalog.ingest(db,String(form.csv||''),ctx.user);save(db);return redirect(res,'/ADMIN/reference-import')}catch(error){return view('외부 종목 일괄등록',referenceCatalog.view(db,error.message).replaceAll('__CSRF__',csrf(ctx.token)),400)}}
 const editSecurity=p.match(/^\/admin\/securities\/(new|[a-f0-9]{24})$/);
 if(editSecurity){if(!rate(req,'security-edit',120,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);
-try{const result=securities.upsert(db,form,ctx.user,editSecurity[1]==='new'?null:editSecurity[1]);save(db);return redirect(res,'/ADMIN/securities/'+result.id)}catch(err){if(err.status!==400)throw err;const id=editSecurity[1]==='new'?null:editSecurity[1];const body=securities.editor(db,id,err.message,form);return view('종목 관리',body?.replaceAll('__CSRF__',csrf(ctx.token))||'종목이 없습니다.',400)}}
+try{if(form.logoFile)companyLogos.validateUpload(form.logoFile.bytes,form.logoFile.contentType);const result=securities.upsert(db,form,ctx.user,editSecurity[1]==='new'?null:editSecurity[1]);if(form.logoFile)companyLogos.upload(result.code,result.name,form.logoFile.bytes,form.logoFile.contentType);save(db);return redirect(res,'/ADMIN/securities/'+result.id)}catch(err){if(err.status!==400)throw err;const id=editSecurity[1]==='new'?null:editSecurity[1];const body=securities.editor(db,id,err.message,form);return view('종목 관리',body?.replaceAll('__CSRF__',csrf(ctx.token))||'종목이 없습니다.',400)}}
 const holdingAction=p.match(/^\/admin\/member\/([a-f0-9]{24})\/holdings\/action$/);
 if(holdingAction){if(!rate(req,'security-ledger',200,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);
 try{securities.transact(db,holdingAction[1],form,ctx.user);save(db);return redirect(res,'/ADMIN/member/'+holdingAction[1]+'/holdings')}catch(err){if(err.status!==400)throw err;const body=securities.memberPage(db,holdingAction[1],csrf(ctx.token),err.message);return view('종목 지급관리',body||'회원이 없습니다.',400)}}
