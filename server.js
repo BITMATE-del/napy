@@ -7,6 +7,7 @@ const notices=require('./notices');
 const introduction=require('./introduction');
 const sections=require('./sections');
 const richStockDetail=require('./stock-rich-detail');
+const stockFinanceSource=require('./stock-finance-source');
 const ipoLive=require('./ipo-live');
 const ipoEngine=require('./ipo-engine');
 const ipoPresentation=require('./ipo-presentation');
@@ -466,6 +467,15 @@ result=result.replace('<div class="ipo-watch-items" id="ipo-watch-items"><p clas
 function respond(req,res){let u;try{u=new URL(req.url,'http://localhost');decodeURIComponent(u.pathname)}catch{return send(res,400,'Bad request')};if(auth.isRoute(u.pathname))return auth.handle(req,res,u,page).catch(e=>{console.error('Authentication route error',e.code||e.message);if(!res.headersSent)send(res,500,'요청 처리 중 오류가 발생했습니다.');else res.end()});if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,'Method Not Allowed');if(u.pathname==='/health')return send(res,200,'ok','text/plain');
 if(u.pathname==='/api/search'){const result=unifiedSearch(u.searchParams.get('q'),30);return send(res,200,JSON.stringify(result),'application/json; charset=utf-8',req.method==='HEAD')}
 if(u.pathname==='/api/stocks'){return send(res,200,JSON.stringify(publicCatalog(u.searchParams)),'application/json; charset=utf-8',req.method==='HEAD')}
+if(u.pathname==='/api/stocks/financial'){
+ const code=String(u.searchParams.get('code')||'').trim().toUpperCase();
+ if(!/^[A-Z0-9]{6}$/.test(code))return send(res,400,JSON.stringify({available:false,status:'invalid_code'}),'application/json; charset=utf-8',req.method==='HEAD');
+ const record=stockEngine.projection(code);
+ const ipo=ipoEngine.find(code);
+ const company=record?.name||ipo?.company;
+ if(!company)return send(res,404,JSON.stringify({available:false,status:'unknown_stock'}),'application/json; charset=utf-8',req.method==='HEAD');
+ return stockFinanceSource.get(code,company).then(result=>send(res,200,JSON.stringify(result),'application/json; charset=utf-8',req.method==='HEAD')).catch(e=>send(res,502,JSON.stringify({available:false,status:'source_unavailable'}),'application/json; charset=utf-8',req.method==='HEAD'));
+}
 if(u.pathname==='/api/stocks/status'){reconcileStockCatalog();return send(res,200,JSON.stringify(stockEngine.status()),'application/json; charset=utf-8',req.method==='HEAD')}
 if(u.pathname==='/api/stocks/history'){let ctx;try{ctx=auth.session(req,auth.load())}catch{}if(ctx?.user?.role!=='admin')return send(res,403,JSON.stringify({error:'관리자 권한 필요'}),'application/json; charset=utf-8',req.method==='HEAD');reconcileStockCatalog();const code=u.searchParams.get('code')||'';const result=stockEngine.history(code,100);return send(res,result?200:404,JSON.stringify(result||{error:'종목 없음'}),'application/json; charset=utf-8',req.method==='HEAD')}
 
