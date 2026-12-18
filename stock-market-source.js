@@ -83,6 +83,21 @@ function marketDiagnostics(html){
   const keys=new Set();const queue=objs.slice();let checked=0;
   while(queue.length&&checked++<60000){const v=queue.shift();if(!v||typeof v!=='object')continue;if(Array.isArray(v)){if(v.length<150)queue.push(...v)}else{for(const [key,value] of Object.entries(v)){if(/price|volume|trade|chart|daily|date|sise|stock/i.test(key))keys.add(key.slice(0,45));if(value&&typeof value==='object')queue.push(value)}}}
   out.fields=[...keys].slice(0,35);
+  const targets=new Set(['dailyPriceHistories','tradeCompleteHistories','todayMarketPriceInformation','price']);
+  const sample=[],queue2=objs.slice();let checked2=0;
+  while(queue2.length&&checked2++<65000&&sample.length<12){
+   const value=queue2.shift();if(!value||typeof value!=='object')continue;
+   if(Array.isArray(value)){if(value.length<200)queue2.push(...value);continue}
+   for(const [key,v] of Object.entries(value)){
+    if(targets.has(key)&&v!=null){
+     const kind=Array.isArray(v)?'array':typeof v;
+     const first=Array.isArray(v)?v.find(row=>row&&typeof row==='object'):v;
+     sample.push({key,kind,length:Array.isArray(v)?v.length:null,keys:first&&typeof first==='object'?Object.keys(first).slice(0,30):[]});
+    }
+    if(v&&typeof v==='object')queue2.push(v);
+   }
+  }
+  out.shapes=sample;
  }catch(e){out.flightError=String(e.message).slice(0,65)}
  return out;
 }
