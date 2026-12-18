@@ -35,29 +35,29 @@ function createStore(filename=FILE){
  return {load,save};
 }
 function imageType(bytes){
- if(!Buffer.isBuffer(bytes)||!bytes.length||bytes.length>850000)throw Error('로고 파일은 800KB 이하로 등록해 주세요.');
+ if(!Buffer.isBuffer(bytes)||!bytes.length||bytes.length>819200)throw Error('로고 파일은 800KB 이하로 등록해 주세요.');
  if(bytes.length>=8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return {ext:'png',mime:'image/png'};
  if(bytes.length>=3&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255)return {ext:'jpg',mime:'image/jpeg'};
  if(bytes.length>=12&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP')return {ext:'webp',mime:'image/webp'};
  throw Error('PNG · JPG · WEBP 이미지만 업로드할 수 있습니다.');
 }
-function saveAsset(kind,bytes){
+function saveAsset(kind,bytes,dir=ASSET_DIR){
  if(!['brand','badge'].includes(kind))throw Error('이미지 종류가 올바르지 않습니다.');
  const {ext}=imageType(bytes);
- fs.mkdirSync(ASSET_DIR,{recursive:true});
+ fs.mkdirSync(dir,{recursive:true});
  const hash=crypto.createHash('sha256').update(bytes).digest('hex').slice(0,22);
- const name=kind+'-'+hash+'.'+ext,pathName=path.join(ASSET_DIR,name),temp=pathName+'.'+process.pid+'.tmp';
+ const name=kind+'-'+hash+'.'+ext,pathName=path.join(dir,name),temp=pathName+'.'+process.pid+'.tmp';
  fs.writeFileSync(temp,bytes,{mode:0o600});fs.renameSync(temp,pathName);
- const pointer=path.join(ASSET_DIR,kind+'.json'),ptrTmp=pointer+'.'+process.pid+'.tmp';
+ const pointer=path.join(dir,kind+'.json'),ptrTmp=pointer+'.'+process.pid+'.tmp';
  fs.writeFileSync(ptrTmp,JSON.stringify({name}),{mode:0o600});fs.renameSync(ptrTmp,pointer);
  return '/api/footer-asset/'+kind;
 }
-function serveAsset(req,res,kind){
+function serveAsset(req,res,kind,dir=ASSET_DIR){
  if(!['brand','badge'].includes(kind)){res.writeHead(404);return res.end()}
  try{
-  const data=JSON.parse(fs.readFileSync(path.join(ASSET_DIR,kind+'.json'),'utf8'));
+  const data=JSON.parse(fs.readFileSync(path.join(dir,kind+'.json'),'utf8'));
   if(!/^(?:brand|badge)-[a-f0-9]{22}\.(?:png|jpg|webp)$/.test(data.name))throw Error('Invalid asset');
-  const b=fs.readFileSync(path.join(ASSET_DIR,data.name)),type=imageType(b);
+  const b=fs.readFileSync(path.join(dir,data.name)),type=imageType(b);
   res.writeHead(200,{'Content-Type':type.mime,'Content-Length':b.length,'Cache-Control':'public,max-age=3600','X-Content-Type-Options':'nosniff'});
   return res.end(req.method==='HEAD'?undefined:b);
  }catch{res.writeHead(404,{'Cache-Control':'no-store'});return res.end()}
