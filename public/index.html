@@ -219,28 +219,45 @@ body{font-size:14px;font-weight:450;letter-spacing:-.34px;-webkit-font-smoothing
 const stocks=[{"name":"두나무","code":"389930","price":136000,"change":-6.85,"orders":130,"theme":"핀테크","listing":true,"asset":"/source-media/515cc22a2f32fe93188ddfd9.png","kind":"일반","cap":0},{"name":"컬리","code":"408480","price":21700,"change":-3.56,"orders":24,"theme":"식품/딜리버리","listing":true,"asset":"/source-media/755ebda2d42a1166b0ae37c3.png","kind":"일반","cap":0},{"name":"무신사","code":"458860","price":20600,"change":0.49,"orders":72,"theme":"이커머스","listing":true,"asset":"/source-media/cfd345292fc972217d834b36.png","kind":"일반","cap":0},{"name":"에스엠랩","code":"419350","price":425,"change":-26.72,"orders":16,"theme":"2차전지","listing":true,"asset":"/source-media/cc682f642e911eabda2b6efc.png","kind":"일반","cap":0},{"name":"셀메드","code":"238930","price":3740,"change":24.25,"orders":31,"theme":"제약/바이오","listing":true,"asset":"/source-media/203eb9977de34e52b822cd4c.png","kind":"일반","cap":0},{"name":"야놀자","code":"350920","price":11700,"change":-3.31,"orders":48,"theme":"여행/숙박","listing":true,"asset":"/source-media/971fdd77705b02ed890b55ca.png","kind":"일반","cap":0},{"name":"메타빌드","code":"469270","price":4600,"change":-5.15,"orders":3,"kind":"일반","theme":"산업","listing":true,"cap":0,"asset":"/source-media/1fd1eeee5915ef34491d5c1f.png"},{"name":"오리온이엔씨","code":"416920","price":2950,"change":1.72,"orders":16,"theme":"산업","listing":true,"asset":"/source-media/18186da11c976e3413d28548.png","kind":"일반","cap":0},{"name":"아이월드제약","code":"323530","price":390,"change":30,"orders":25,"theme":"제약/바이오","listing":true,"asset":"/source-media/434acb251c05094c300604e5.png","kind":"일반","cap":0},{"name":"에너진","code":"403680","price":2630,"change":3.14,"orders":18,"theme":"산업","listing":true,"asset":"/source-media/bd6b81899ec49c73efea0306.png","kind":"일반","cap":0}];let sort='all',theme='일반종목',chosen=null;const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));let fav=[];try{fav=JSON.parse(localStorage.getItem('napy-fav')||'[]')}catch{}
 function row(d,i){const tr=document.createElement('tr');const price=d.price==null?'미제공':d.price.toLocaleString('ko-KR')+'원';const change=d.change==null?'미제공':(d.change>0?'+':'')+d.change+'%';tr.innerHTML='<td><div class="stockname"><span class="ranknum">'+(i+1)+'</span><span class="coin"><img src="'+d.asset+'" alt="" loading="lazy"></span><span>'+d.name+'</span>'+(d.code==="458860"?'<span class="ipo-mini-badge">IPO</span>':"")+'</div></td><td>'+price+'</td><td class="'+(d.change>0?'up':d.change<0?'down':'')+'">'+change+'</td><td>'+(d.orders==null?'미제공':d.orders+'건')+'</td><td class="tag">'+d.kind+'</td>';tr.onclick=()=>openDetail(d);tr.tabIndex=0;tr.onkeydown=e=>{if(e.key==='Enter')openDetail(d)};return tr}
 function renderRank(){const rows=$('#stock-rows');rows.replaceChildren();let list=stocks.slice();if(sort==='listing')list=list.filter(x=>x.listing);if(sort==='rise')list.sort((a,b)=>(b.change||0)-(a.change||0));else if(sort==='cap')list.sort((a,b)=>b.cap-a.cap);else if(sort==='volume')list.sort((a,b)=>b.orders-a.orders);list.forEach((d,i)=>rows.appendChild(row(d,i)))}
+let themeRequest=0;
 function renderTheme(){
  const definitions={
- '비상장주식':'비상장주식은 증권시장에 상장되지 않은 기업의 주식을 말합니다. 업종별 기업과 상장 준비 현황을 살펴보고, 종목별 공개 정보와 투자 유의사항을 함께 확인해 보세요.',
- '비통일주권':'비통일주권은 예탁결제원의 통일규격 증권이 아닌 형태로 발행된 주식을 의미합니다. 거래 방식과 명의개서 절차 등이 일반 상장주식과 다를 수 있어 상세 확인이 필요합니다.',
- '핀테크':'금융서비스와 기술을 결합한 핀테크 관련 기업을 살펴보세요. 금융 플랫폼과 디지털 금융 사업을 영위하는 기업들의 정보를 확인할 수 있습니다.',
- '제약/바이오':'의약품과 바이오 기술을 개발하는 기업을 살펴보세요. 임상, 연구개발, 상장 준비 현황 등 주요 정보를 확인해 보세요.',
- '식품/딜리버리':'식품 유통과 온라인 배송 관련 기업의 사업 현황을 확인해 보세요.',
- '2차전지':'배터리 소재와 에너지 저장 분야의 비상장 기업을 살펴보세요.',
- '이커머스':'온라인 쇼핑과 디지털 유통 서비스를 운영하는 기업을 살펴보세요.',
- '여행/숙박':'여행 및 숙박 플랫폼 관련 기업 정보를 확인해 보세요.',
- '산업':'산업 기술과 제조 분야의 비상장 기업 정보를 살펴보세요.'
+  '비상장주식':'현재 보유한 전체 비상장 종목 정보를 확인해 보세요. 가격과 종목 구분은 공개 정보가 확인된 범위에서만 표시됩니다.',
+  '일반종목':'일반투자자 거래 가능 여부는 등록된 정보와 실제 증권사 안내를 함께 확인해 주세요.',
+  '비통일주권':'비통일주권 종목은 발행·보관·명의개서 조건에 따라 거래 방식이 다를 수 있습니다.',
+  '핀테크':'금융 플랫폼과 금융기술 관련 기업 정보를 확인해 보세요.',
+  '제약/바이오':'제약·바이오 연구개발과 사업 현황 관련 기업을 확인해 보세요.',
+  '식품/딜리버리':'식품·온라인 유통 및 배송 관련 기업 정보를 확인해 보세요.',
+  '2차전지':'배터리 소재와 에너지 저장 분야 기업을 확인해 보세요.',
+  '전기차':'전기차 및 관련 기술 기업을 확인해 보세요.',
+  '게임':'게임 개발과 콘텐츠 기업 정보를 확인해 보세요.',
+  '수소':'수소 및 친환경 에너지 관련 기업을 확인해 보세요.',
+  '인공지능':'인공지능 관련 기업 정보를 확인해 보세요.',
+  '여행/숙박':'여행 및 숙박 플랫폼 관련 기업 정보를 확인해 보세요.'
  };
- const tabs=$('#theme-tabs');tabs.replaceChildren();
- const currentThemes=['비상장주식','핀테크','비통일주권','제약/바이오','식품/딜리버리','2차전지','이커머스','여행/숙박','산업'];
+ const currentThemes=['비상장주식','일반종목','핀테크','비통일주권','제약/바이오','식품/딜리버리','2차전지','전기차','게임','수소','인공지능','여행/숙박'];
+ const tabs=$('#theme-tabs');if(!tabs)return;
+ tabs.replaceChildren();
  currentThemes.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent='#'+t;b.className=t===theme?'active':'';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(t===theme));b.onclick=()=>{theme=t;renderTheme()};tabs.appendChild(b)});
- const grid=$('#theme-companies');grid.replaceChildren();
- $('#theme-desc').textContent=definitions[theme]||'테마별 비상장 기업 정보를 확인해 보세요.';
- const list=theme==='비상장주식'?stocks:theme==='비통일주권'?[]:stocks.filter(d=>d.theme===theme);
- list.slice(0,5).forEach(d=>{const a=document.createElement('a');a.href='/stock/'+encodeURIComponent(d.code);a.className='theme-company';a.textContent=d.name;grid.appendChild(a)});
- if(!list.length){const p=document.createElement('span');p.className='theme-no-data';p.textContent='현재 확인 가능한 분류 종목이 없습니다.';grid.appendChild(p)}
- const more=$('#theme-more');more.href=theme==='비상장주식'||theme==='비통일주권'?'/themes':'/themes/'+encodeURIComponent(theme);
- more.textContent=list.length>5?('+'+(list.length-5)+'개 더보기 ›'):'전체 종목 보기 ›';
+ const grid=$('#theme-companies'),more=$('#theme-more'),id=++themeRequest;
+ grid.replaceChildren();
+ $('#theme-desc').textContent=definitions[theme]||'등록된 비상장 종목의 공개 정보를 살펴보세요.';
+ const activeCategory=theme==='일반종목'?'일반종목':theme;
+ more.href='/stock/rank'+(activeCategory==='비상장주식'?'':'?category='+encodeURIComponent(activeCategory));
+ more.textContent='전체 종목 보기 ›';
+ fetch('/api/stocks?category='+encodeURIComponent(activeCategory)+'&limit=8')
+ .then(r=>{if(!r.ok)throw Error('catalog unavailable');return r.json()})
+ .then(d=>{
+  if(id!==themeRequest)return;
+  grid.replaceChildren();
+  for(const stock of d.items||[]){const a=document.createElement('a');a.href=stock.detailUrl;a.className='theme-company';a.textContent=stock.name;grid.appendChild(a)}
+  if(!d.items||!d.items.length){const p=document.createElement('span');p.className='theme-no-data';p.textContent='등록된 분류 종목이 없습니다.';grid.appendChild(p)}
+  more.textContent=d.count>8?'+'+(d.count-8)+'개 전체보기 ›':d.count+'개 전체보기 ›';
+ })
+ .catch(()=>{
+  if(id!==themeRequest)return;
+  const p=document.createElement('span');p.className='theme-no-data';p.textContent='종목 목록을 불러오지 못했습니다.';grid.replaceChildren(p)
+ });
 }
 function openDetail(d){chosen=d;$('#d-title').textContent=d.name;$('#d-price').textContent=d.price?d.price.toLocaleString('ko-KR')+'원':'시세 미제공';$('#favorite').textContent=fav.includes(d.code)?'관심종목 삭제':'관심종목 추가';$('#detail').showModal()}
 $('#close-detail').onclick=()=>$('#detail').close();$('#favorite').onclick=()=>{if(!chosen)return;fav=fav.includes(chosen.code)?fav.filter(k=>k!==chosen.code):[...fav,chosen.code];try{localStorage.setItem('napy-fav',JSON.stringify(fav))}catch{}$('#favorite').textContent=fav.includes(chosen.code)?'관심종목 삭제':'관심종목 추가'};
