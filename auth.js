@@ -7,6 +7,7 @@ const ipoAdmin=require('./ipo-admin');
 const stockCatalog=require('./stock-catalog-engine').getCatalog();
 const companyLogos=require('./stock-company-logos');
 const footerSettings=require('./footer-settings');
+const policyContent=require('./policy-content');
 const getStockEnrichment=()=>require('./stock-enrichment-engine').getEngine();
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
@@ -51,7 +52,7 @@ function stockLogoAdminView(csrfValue,msg=''){
 }
 function enrichmentAdminView(){
  const data=getStockEnrichment().status(),c=data.coverage||{},sum=data.financialCache||{},market=data.marketCoverage||{};
- const nav='<nav class="sec-menu"><a href="/ADMIN">회원관리</a><a href="/ADMIN/securities">종목관리</a><a href="/ADMIN/stock-enrichment">정보 수집 현황</a><a href="/ADMIN/stocks-history">종목 변경이력</a><a href="/ADMIN/footer-settings">푸터 관리</a></nav>';
+ const nav='<nav class="sec-menu"><a href="/ADMIN">회원관리</a><a href="/ADMIN/securities">종목관리</a><a href="/ADMIN/stock-enrichment">정보 수집 현황</a><a href="/ADMIN/stocks-history">종목 변경이력</a><a href="/ADMIN/footer-settings">푸터 관리</a><a href="/ADMIN/content/terms">푸터 문서관리</a></nav>';
  const metrics=[['전체 대상',data.total||0],['정보 확보',Number(c.complete||0)+Number(c.partial||0)],['수집 대기',c.pending||0],['빈 자료',c.empty||0],['시세 차트 확보',market.withDaily||0],['체결내역 확보',market.withTrades||0],['수집 오류',c.error||0]];
  const top='<div class="auth-admin-top"><h1>종목 정보 자동 수집</h1><a href="/ADMIN/stock-enrichment">새로고침</a></div><p>수집한 정보는 종목코드별로 비교하여 저장합니다. 외부 데이터 제공처의 이용조건·접근 정책에 따라 일부 종목은 수집되지 않을 수 있습니다.</p>';
  const metricHtml='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:25px 0">'+metrics.map(([name,value])=>'<div style="background:#f6f8f9;border-radius:8px;padding:18px"><small style="display:block;color:#7e8a94">'+esc(name)+'</small><strong style="font-size:23px">'+Number(value).toLocaleString('ko-KR')+'</strong></div>').join('')+'</div>';
@@ -143,12 +144,12 @@ else if(p.startsWith('/admin/securities/')){title='종목 수정';out=securities
 else if(p==='/admin/allocations'){title='회원별 지급관리';out=securities.allocationList(db)}
 else if(p==='/admin/reference-import'){title='외부 종목 일괄등록';out=referenceCatalog.view(db).replaceAll('__CSRF__',csrf(ctx.token))}
 else if(/^\/admin\/member\/[a-f0-9]{24}\/holdings$/.test(p)){const mid=p.split('/')[3];title='회원별 종목관리';out=securities.memberPage(db,mid,csrf(ctx.token));if(!out)return textError(res,'회원이 없습니다.',404)}
-}else if(p==='/admin/footer-settings'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='푸터 편집';out=footerSettings.adminView(csrf(ctx.token))}else if(p==='/admin/stocks-history'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 변경이력';out=stockHistoryView(url)}else if(p==='/admin/company-logos'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='기업 로고 관리';out=stockLogoAdminView(csrf(ctx.token))}else if(p==='/admin/stock-enrichment'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 정보 수집';out=enrichmentAdminView()}else if(p==='/admin/ipo'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='IPO 정보 수집';out=ipoAdmin.render(ipoEngine.diagnostics())}else if(p==='/admin/password'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='비밀번호 변경';out=adminPasswordView(ctx)}else if(p.startsWith('/admin/member/')){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');const x=db.users.find(y=>y.id===p.split('/')[3]&&y.role==='member');if(!x)return textError(res,'회원이 없습니다.',404);title='회원 상세';out=detailView(x,ctx)}else return textError(res,'찾을 수 없는 페이지입니다.',404);return view(title,out)}
+}else if(/^\/admin\/content\/(terms|policy|privacy|guide|company|careers)$/.test(p)){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='푸터 문서 관리';out=policyContent.adminView(p.split('/').at(-1),csrf(ctx.token))}else if(p==='/admin/footer-settings'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='푸터 편집';out=footerSettings.adminView(csrf(ctx.token))}else if(p==='/admin/stocks-history'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 변경이력';out=stockHistoryView(url)}else if(p==='/admin/company-logos'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='기업 로고 관리';out=stockLogoAdminView(csrf(ctx.token))}else if(p==='/admin/stock-enrichment'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 정보 수집';out=enrichmentAdminView()}else if(p==='/admin/ipo'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='IPO 정보 수집';out=ipoAdmin.render(ipoEngine.diagnostics())}else if(p==='/admin/password'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='비밀번호 변경';out=adminPasswordView(ctx)}else if(p.startsWith('/admin/member/')){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');const x=db.users.find(y=>y.id===p.split('/')[3]&&y.role==='member');if(!x)return textError(res,'회원이 없습니다.',404);title='회원 상세';out=detailView(x,ctx)}else return textError(res,'찾을 수 없는 페이지입니다.',404);return view(title,out)}
 if(req.method!=='POST')return textError(res,'허용되지 않은 요청입니다.',405);
 if(!sameOrigin(req))return textError(res,'잘못된 요청 출처입니다.',403);
 const footerUpload=p==='/admin/footer-settings';const uploadForm=(/^\/admin\/securities\/(new|[a-f0-9]{24})$/.test(p)||footerUpload||p==='/admin/company-logos')&&String(req.headers['content-type']||'').startsWith('multipart/form-data;');
 if(!uploadForm&&!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return textError(res,'지원하지 않는 입력입니다.',415);
-let form;try{form=uploadForm?await multipartBody(req,footerUpload?1800000:1100000):await body(req,p==='/admin/reference-import'?800000:16000)}catch(e){return textError(res,uploadForm?e.message:'입력 내용이 너무 깁니다.',413)}
+let form;try{form=uploadForm?await multipartBody(req,footerUpload?1800000:1100000):await body(req,p==='/admin/reference-import'?800000:p.startsWith('/admin/content/')?110000:16000)}catch(e){return textError(res,uploadForm?e.message:'입력 내용이 너무 깁니다.',413)}
 // Re-read the persisted store after the asynchronous body finishes so concurrent requests do not overwrite another member's updates.
 try{db=load();ctx=session(req,db)}catch{return textError(res,'저장 정보를 다시 불러올 수 없습니다.',503)}
 const grant=(x,where)=>{const token=rnd(32);db.sessions=db.sessions.filter(s=>s.expires>Date.now());db.sessions.push({id:x.id,token:sha(token),expires:Date.now()+7*86400000});save(db);redirect(res,where,cookie(req,token,604800))};
@@ -172,6 +173,12 @@ if(p==='/admin/company-logos'){
   companyLogos.upload(code,name,form.logoFile.bytes,form.logoFile.contentType);
   return redirect(res,'/ADMIN/company-logos');
  }catch(err){return view('기업 로고 관리',stockLogoAdminView(csrf(ctx.token),err.message),400)}
+}
+if(/^\/admin\/content\/(terms|policy|privacy|guide|company|careers)$/.test(p)){
+ if(!rate(req,'content-page-edit',40,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);
+ const id=p.split('/').at(-1);
+ try{policyContent.store.save(id,form);return redirect(res,'/ADMIN/content/'+id)}
+ catch(e){return view('푸터 문서 관리',policyContent.adminView(id,csrf(ctx.token),e.message),400)}
 }
 if(p==='/admin/footer-settings'){if(!rate(req,'footer-settings',18,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);try{
  const record={...footerSettings.store.load(),...form};
