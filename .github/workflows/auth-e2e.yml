@@ -9,6 +9,8 @@ on:
       - 'admin-shell.js'
       - 'member-mypage.js'
       - 'footer-settings.js'
+      - 'policy-content.js'
+      - 'test/policy-content.test.js'
       - 'stock-company-logos.js'
       - 'ipo-admin.js'
       - 'test/admin-routes.test.js'
