@@ -174,7 +174,7 @@ if(p==='/admin/company-logos'){
  }catch(err){return view('기업 로고 관리',stockLogoAdminView(csrf(ctx.token),err.message),400)}
 }
 if(p==='/admin/footer-settings'){if(!rate(req,'footer-settings',18,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);try{
- const record={...form};
+ const record={...footerSettings.store.load(),...form};
  if(form.footerBrandFile){footerSettings.imageType(form.footerBrandFile.bytes);record.brandImageUrl='/api/footer-asset/brand'}
  if(form.footerBadgeFile){footerSettings.imageType(form.footerBadgeFile.bytes);record.accreditationImageUrl='/api/footer-asset/badge'}
  const validated=footerSettings.validate(record);
