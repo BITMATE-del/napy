@@ -82,6 +82,15 @@ const dup=await post('/ADMIN/securities/new',{_csrf:token,...stockForm},ac);chec
 const hidden=await call('/offerings');check(hidden.status===200&&!hidden.text.includes('테스트 IPO 종목'),'draft self-hosted IPO not publicly visible');
 const published=await post(secUrl,{_csrf:token,...stockForm,visibility:'PUBLISHED'},ac);check(published.status===303,'admin can publish own registered IPO');
 const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR8cAAAAASUVORK5CYII=','base64');
+const logoManager=await call('/ADMIN/company-logos',{headers:{Cookie:ac}});
+check(logoManager.status===200&&logoManager.text.includes('enctype="multipart/form-data"')&&logoManager.text.includes('name="logoFile"')&&!logoManager.text.includes('name="url"'),'company logo admin displays file finder instead of URL input');
+const replaceLogo=new FormData();
+replaceLogo.append('_csrf',token);replaceLogo.append('code','LOGO01');replaceLogo.append('name','로고테스트');
+replaceLogo.append('logoFile',new Blob([png],{type:'image/png'}),'company.png');
+const logoSaved=await call('/ADMIN/company-logos',{method:'POST',headers:{Cookie:ac},body:replaceLogo});
+check(logoSaved.status===303&&logoSaved.location==='/ADMIN/company-logos','company logo file upload saves and redirects');
+const logoRetrieved=await fetch(base+'/api/company-logo/LOGO01');
+check(logoRetrieved.status===200&&logoRetrieved.headers.get('content-type')==='image/png','company logo can be retrieved by uploaded code');
 const logoForm=new FormData();
 for(const [k,v] of Object.entries({_csrf:token,...stockForm,visibility:'PUBLISHED'}))logoForm.append(k,String(v));
 logoForm.append('logoFile',new Blob([png],{type:'image/png'}),'logo.png');
