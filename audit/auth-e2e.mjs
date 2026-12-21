@@ -129,6 +129,18 @@ const rejectRequest=await post(requestHref,{_csrf:token,status:'REJECTED'},ac);c
 const afterReject=await call('/account',{headers:{Cookie:memberRelogin.cookie}});check(afterReject.text.includes('반려'),'member sees rejected request status');
 const memberAdminS=await call('/ADMIN/securities',{headers:{Cookie:memberRelogin.cookie}});check(memberAdminS.status===403,'ordinary member denied security admin');
 const memberPost=await post('/ADMIN/securities/new',{_csrf:token,...stockForm,code:'OWN-BAD-T1'},memberRelogin.cookie);check(memberPost.status===403,'ordinary member cannot register securities using stolen csrf field');
+const footerData={_csrf:token,brandName:'테스트비상장',brandMark:'T',companyName:'테스트컴퍼니',representative:'홍길동',registration:'000-00-00000',phone:'1234-5678',address:'서울 테스트로 1',copyright:'© 테스트컴퍼니'};
+const footerNav=[['이용약관','/terms'],['서비스 운영정책','/policy'],['개인정보처리방침','/privacy'],['투자 유의 안내','/service/guide'],['회사소개','/company'],['채용공고','/careers']];
+footerNav.forEach(([label,url],i)=>{footerData['nav'+(i+1)+'Label']=label;footerData['nav'+(i+1)+'Url']=url});
+const footerForm=new FormData();
+for(const [k,v] of Object.entries(footerData))footerForm.append(k,String(v));
+footerForm.append('footerBrandFile',new Blob([png],{type:'image/png'}),'brand.png');
+const footerSave=await call('/ADMIN/footer-settings',{method:'POST',headers:{Cookie:ac},body:footerForm});
+check(footerSave.status===303,'admin stores footer settings and brand image through upload form');
+const brandImg=await fetch(base+'/api/footer-asset/brand');
+check(brandImg.status===200&&brandImg.headers.get('content-type')==='image/png','uploaded footer image is publicly served');
+const newHomeFooter=await call('/');
+check(newHomeFooter.text.includes('테스트컴퍼니')&&newHomeFooter.text.includes('/api/footer-asset/brand'),'public homepage reflects saved footer information');
 const adminPassPage=await call('/admin/password',{headers:{Cookie:ac}});check(adminPassPage.status===200&&adminPassPage.text.includes('관리자 비밀번호 변경'),'administrator can access password-change form');
 const adminChange=await post('/admin/password',{_csrf:token,current:env.ADMIN_BOOTSTRAP_PASSWORD,next:'newadminpass123',confirm:'newadminpass123'},ac);check(adminChange.status===303,'administrator can change password without character-class constraints');
 const adminOld=await post('/login',{username:'admin',password:env.ADMIN_BOOTSTRAP_PASSWORD});check(adminOld.status===401,'former admin password is rejected');
