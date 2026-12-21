@@ -2,7 +2,7 @@ import {spawn} from 'node:child_process';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import os from 'node:os';import path from 'node:path';import crypto from 'node:crypto';
 const tmp=await mkdtemp(path.join(os.tmpdir(),'napy-auth-test-'));
-const env={...process.env,PORT:'4459',AUTH_DATA_KEY:crypto.randomBytes(32).toString('hex'),ADMIN_BOOTSTRAP_PASSWORD:'bootstrap-test-admin-2026',AUTH_DATA_PATH:path.join(tmp,'members.enc'),NODE_ENV:'test'};
+const env={...process.env,PORT:'4459',AUTH_DATA_KEY:crypto.randomBytes(32).toString('hex'),ADMIN_BOOTSTRAP_PASSWORD:'bootstrap-test-admin-2026',AUTH_DATA_PATH:path.join(tmp,'members.enc'),STOCK_LOGO_CACHE_PATH:path.join(tmp,'logos.json'),STOCK_LOGO_IMAGES_DIR:path.join(tmp,'logos'),FOOTER_SETTINGS_PATH:path.join(tmp,'footer.json'),FOOTER_ASSET_DIR:path.join(tmp,'footer-art'),STOCK_ENRICH_PATH:path.join(tmp,'enrichment.json'),STOCK_FACTS_PATH:path.join(tmp,'finance.json'),STOCK_MARKET_DATA_PATH:path.join(tmp,'market.json'),NODE_ENV:'test'};
 const proc=spawn(process.execPath,['server.js'],{env,stdio:['ignore','pipe','pipe']});
 let stderr='';proc.stderr.on('data',c=>stderr+=String(c));
 let passed=0;const check=(ok,reason)=>{if(!ok)throw Error(reason);passed++;console.log('PASS',reason)};
