@@ -58,7 +58,8 @@ const sideItems=[
  ['/ADMIN/company-logos','기업 로고관리','07',title==='기업 로고 관리'],
  ['/ADMIN/footer-settings','푸터 설정','08',title==='푸터 편집'],
  ['/ADMIN/stocks-history','종목 변경이력','09',title==='종목 변경이력'],
- ['/ADMIN/stock-enrichment','수집 현황','10',title==='종목 정보 수집']
+ ['/ADMIN/stock-enrichment','수집 현황','10',title==='종목 정보 수집'],
+ ['/ADMIN/content/terms','푸터 문서관리','11',title==='푸터 문서 관리']
 ];
 const sidebar=user?'<aside class="admin-side"><p class="admin-side-label">MANAGEMENT</p>'+sideItems.map(([href,text,number,active])=>'<a href="'+href+'" class="'+(active?'selected':'')+'"><span class="side-number">'+number+'</span> '+text+'</a>').join('')+'</aside>':'';
 return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+escape(title)+' | 관리자</title>'+css+refinement+'</head><body><div class="admin-root"><header class="admin-head"><a href="/ADMIN">관리자 페이지</a><nav>'+nav+'</nav></header><main class="admin-main '+(user?'':'login')+'">'+(user?'<div class="admin-workspace">'+sidebar+'<section class="admin-pane">'+body+'</section></div>':body)+'</main></div></body></html>'
