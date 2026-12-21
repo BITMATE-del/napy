@@ -47,6 +47,23 @@ const separatePanel=await call('/ADMIN',{headers:{Cookie:separateCookie}});check
 const memberUpper=separatePanel.text.match(/href="(\/ADMIN\/member\/[a-f0-9]{24})"/)?.[1];check(!!memberUpper,'dedicated admin member detail links preserve uppercase slug');
 const upperDetail=await call(memberUpper,{headers:{Cookie:separateCookie}});check(upperDetail.status===200&&upperDetail.text.includes('삼성증권'),'dedicated admin member detail displays financial institution');
 const upperPassword=await call('/ADMIN/password',{headers:{Cookie:separateCookie}});check(upperPassword.status===200&&upperPassword.text.includes('관리자 비밀번호 변경'),'dedicated admin password change works');
+const adminMenus=[
+ ['/ADMIN/securities','종목관리'],['/ADMIN/allocations','회원별 지급관리'],
+ ['/ADMIN/transfers','출고 신청 관리'],['/ADMIN/reference-import','외부 종목 일괄 가져오기'],
+ ['/ADMIN/ipo','IPO 정보 수집'],['/ADMIN/company-logos','기업 로고 관리'],
+ ['/ADMIN/footer-settings','홈페이지 푸터 편집'],
+ ['/ADMIN/stocks-history','종목 변경이력'],['/ADMIN/stock-enrichment','종목 정보 자동 수집']
+];
+for(const [url,expected] of adminMenus){
+ const adminPage=await call(url,{headers:{Cookie:ac}});
+ check(adminPage.status===200&&adminPage.text.includes(expected),'administrator opens '+url+' without overwritten page');
+ const guestPage=await call(url);
+ check(guestPage.status===303&&guestPage.location==='/ADMIN','guest redirected from '+url);
+ const memberPage=await call(url,{headers:{Cookie:memberRelogin.cookie}});
+ check(memberPage.status===403,'ordinary member forbidden from '+url);
+}
+const sidebarScreen=await call('/ADMIN/securities',{headers:{Cookie:ac}});
+check(sidebarScreen.text.includes('href="/ADMIN/allocations"')&&sidebarScreen.text.includes('href="/ADMIN/transfers"')&&sidebarScreen.text.includes('href="/ADMIN/footer-settings"'),'admin navigation contains working management destinations');
 const importPage=await call('/ADMIN/reference-import',{headers:{Cookie:ac}});check(importPage.status===200&&importPage.text.includes('외부 종목 일괄 가져오기'),'external stock import admin page opens');
 const referenceCsv='종목코드,종목명,업종,구분,체결평균가,등락률,전체주문,기준일,출처URL\nIMP-ABC,수입종목알파,핀테크,일반,10000원,+5%,7건,2026-12-17,https://example.com/info\nIMP-DEF,수입종목베타,산업,일반,2000원,0%,2건,2026-12-17,https://example.com/info2'.replace(/\\n/g,'\n');
 const imported=await post('/ADMIN/reference-import',{_csrf:token,csv:referenceCsv},ac);check(imported.status===303&&imported.location==='/ADMIN/reference-import','CSV import adds two stocks');
