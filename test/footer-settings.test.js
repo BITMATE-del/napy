@@ -21,7 +21,7 @@ test('admin footer config persists and renders only configured business fields',
 });
 test('footer editor exposes editable logo, company details and all navigation fields',()=>{
  const html=footer.adminView('token');
- for(const field of ['brandName','brandImageUrl','companyName','representative','registration','phone','address','copyright','nav1Label','nav1Url','nav6Label','nav6Url']){
+ for(const field of ['brandName','companyName','representative','registration','phone','address','copyright','nav1Label','nav1Url','nav6Label','nav6Url']){
   assert.ok(html.includes('name="'+field+'"'),field+' missing');
  }
  assert.match(html,/name="_csrf" value="token"/);
@@ -32,7 +32,8 @@ test('footer editor supports uploaded brand logo, while no longer displaying bad
  assert.match(form,/enctype="multipart\/form-data"/);
  assert.match(form,/name="footerBrandFile"/);
  assert.doesNotMatch(form,/name="footerBadgeFile"/);
- assert.match(form,/name="brandImageUrl"/);
+ assert.doesNotMatch(form,/name="brandImageUrl"/);
+ assert.match(form,/푸터 로고 이미지 변경 \(파일 찾기\)/);
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR8cAAAAASUVORK5CYII=','base64');
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'footer-art-test-'));
  try{
