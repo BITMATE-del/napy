@@ -16,6 +16,7 @@ const ipoEngine=require('./ipo-engine');
 const ipoPresentation=require('./ipo-presentation');
 const companyLogos=require('./stock-company-logos');
 const footerSettings=require('./footer-settings');
+const policyContent=require('./policy-content');
 const http=require('node:http');const fs=require('node:fs');const path=require('node:path');
 const home=fs.readFileSync(path.join(__dirname,'public','index.html'),'utf8');
 const headerAccountSlot="<style id=\"auth-header-right-slot\">\n.header-main{display:flex!important;align-items:center!important}\n.header-main>.nav{margin-right:12px!important;gap:clamp(11px,1.8vw,28px)!important}\n.header-main>.auth-nav-placeholder{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:8px!important;white-space:nowrap!important;flex:0 0 auto!important;margin-left:0!important;padding-left:15px!important;border-left:1px solid #e6e9eb!important;min-height:18px!important}\n.header-main>.auth-nav-placeholder a,.header-main>.auth-nav-placeholder button{font-size:13px!important;font-weight:690!important;color:#20262b!important;text-decoration:none!important;padding:2px 0!important;line-height:24px!important;background:transparent!important;border:0!important}\n.header-main>.auth-nav-placeholder a:hover,.header-main>.auth-nav-placeholder button:hover{color:#109774!important}\n.header-main>.auth-nav-placeholder form{display:inline-flex!important;margin:0!important}\n.header-main>.auth-nav-placeholder .auth-nav-divider{font-size:12px;color:#c7cdd0;margin:0 2px}\n@media(max-width:1100px){.header-main>.nav{gap:9px!important;margin-right:9px!important}.header-main>.auth-nav-placeholder{gap:5px!important;padding-left:9px!important}.header-main>.auth-nav-placeholder a,.header-main>.auth-nav-placeholder button{font-size:12px!important}}\n@media(max-width:780px){.header-main>.nav{display:none!important}.header-main>.auth-nav-placeholder{border-left:0!important;padding-left:0!important;margin-left:9px!important;gap:4px!important}.header-main>.auth-nav-placeholder a,.header-main>.auth-nav-placeholder button{font-size:11px!important;line-height:20px!important}}\n</style>";
@@ -558,12 +559,13 @@ else if(p==='/reports'){const v=sections.reports(u);html=page(v.title,v.body,p)}
 else if(p.startsWith('/reports/')){const v=sections.reportDetail(p.slice(9));if(v)html=page(v.title,v.body,'/reports')}
 else if(p==='/discussion'){res.writeHead(302,{Location:'/stock/rank','Cache-Control':'no-store'});return res.end()}
 else if(p==='/introduction'||p==='/service/intro')html=page('서비스소개',introduction.content,'/introduction');
-else if(p==='/service/faq'||p==='/service/guide'){const v=sections.faq(u);html=page(v.title,v.body,p)}
-else if(p==='/terms')html=page('이용약관','<p class="sub-desc">운영 법인 및 서비스 정책 확정 후 게시됩니다.</p>',p);
-else if(p==='/policy')html=page('서비스 운영정책','<p class="sub-desc">운영 정책 확정 후 게시됩니다.</p>',p);
-else if(p==='/privacy')html=page('개인정보처리방침','<p class="sub-desc">정식 개인정보처리방침 확정 후 게시됩니다.</p>',p);
-else if(p==='/company')html=listPage('회사소개','사업자 정보 등록 예정', [['회사정보','확인 후 등록 예정']],'/company');
-else if(p==='/careers')html=listPage('채용','등록된 채용 정보가 없습니다.', [['채용 정보','현재 등록된 공고가 없습니다.']],'/careers');
+else if(p==='/service/guide'){const v=policyContent.publicPage('guide');html=page(v.title,v.body,p)}
+else if(p==='/service/faq'){const v=sections.faq(u);html=page(v.title,v.body,p)}
+else if(p==='/terms'){const v=policyContent.publicPage('terms');html=page(v.title,v.body,p)}
+else if(p==='/policy'){const v=policyContent.publicPage('policy');html=page(v.title,v.body,p)}
+else if(p==='/privacy'){const v=policyContent.publicPage('privacy');html=page(v.title,v.body,p)}
+else if(p==='/company'){const v=policyContent.publicPage('company');html=page(v.title,v.body,p)}
+else if(p==='/careers'){const v=policyContent.publicPage('careers');html=page(v.title,v.body,p)}
 else if(p==='/events'||p==='/service/promotion')html=page('이벤트','<section class="events-reference"><h1>이벤트</h1><div class="events-reference-tabs"><a href="/events" class="'+(u.searchParams.get('status')==='ended'?'':'active')+'">진행중</a><a href="/events?status=ended" class="'+(u.searchParams.get('status')==='ended'?'active':'')+'">종료</a></div><div class="events-reference-empty"><div class="events-reference-empty-icon">◌</div><p>'+(u.searchParams.get('status')==='ended'?'종료된 이벤트 정보가 없습니다.':'진행중인 이벤트가 없어요.')+'</p></div></section>','/events');
 else if(p==='/notices'||p==='/service/notice'){const v=notices.list(u);html=page(v.title,v.body,'/service/notice')}
 else if(p.startsWith('/service/notice/')){const v=notices.detail(p.slice('/service/notice/'.length));if(v)html=page(v.title,v.body,'/service/notice')}
