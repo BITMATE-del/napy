@@ -48,7 +48,18 @@ const refinement="<style id=\"napy-admin-refinement\">\n:root{--admin-text:#1c27
 function render(title,contents,user,token,csrf){
 const nav=user?'<a href="/ADMIN">회원관리</a><a href="/ADMIN/reference-import">종목 일괄등록</a><a href="/ADMIN/password">비밀번호 변경</a><a href="/">홈페이지</a><form method="post" action="/logout"><input type="hidden" name="_csrf" value="'+csrf+'"><button type="submit">로그아웃</button></form>':'<a href="/">홈페이지로 이동</a>';
 const body=String(contents).replaceAll('href="/admin','href="/ADMIN').replaceAll('action="/admin','action="/ADMIN');
-const sideItems=[['/ADMIN','회원관리','01',title==='회원관리'],['/ADMIN/securities','종목관리','02',/종목|공모/.test(title)&&title!=='외부 종목 일괄등록'],['/ADMIN/allocations','지급·보유관리','03',/지급|보유/.test(title)],['/ADMIN/transfers','출고 신청관리','04',title==='출고 신청관리'],['/ADMIN/reference-import','외부 종목 가져오기','05',title==='외부 종목 일괄등록'],['/ADMIN/ipo','IPO 정보 수집','06',title==='IPO 정보 수집']];
+const sideItems=[
+ ['/ADMIN','회원관리','01',title==='회원관리'||title==='회원 상세'],
+ ['/ADMIN/securities','종목관리','02',['종목관리','새 종목 등록','종목 수정','종목 정보 수정'].includes(title)],
+ ['/ADMIN/allocations','지급·보유관리','03',['회원별 지급관리','회원별 종목관리','종목 지급관리'].includes(title)],
+ ['/ADMIN/transfers','출고 신청관리','04',title==='출고 신청관리'],
+ ['/ADMIN/reference-import','종목 일괄등록','05',title==='외부 종목 일괄등록'],
+ ['/ADMIN/ipo','IPO 정보 수집','06',title==='IPO 정보 수집'],
+ ['/ADMIN/company-logos','기업 로고관리','07',title==='기업 로고 관리'],
+ ['/ADMIN/footer-settings','푸터 설정','08',title==='푸터 편집'],
+ ['/ADMIN/stocks-history','종목 변경이력','09',title==='종목 변경이력'],
+ ['/ADMIN/stock-enrichment','수집 현황','10',title==='종목 정보 수집']
+];
 const sidebar=user?'<aside class="admin-side"><p class="admin-side-label">MANAGEMENT</p>'+sideItems.map(([href,text,number,active])=>'<a href="'+href+'" class="'+(active?'selected':'')+'"><span class="side-number">'+number+'</span> '+text+'</a>').join('')+'</aside>':'';
 return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>'+escape(title)+' | 관리자</title>'+css+refinement+'</head><body><div class="admin-root"><header class="admin-head"><a href="/ADMIN">관리자 페이지</a><nav>'+nav+'</nav></header><main class="admin-main '+(user?'':'login')+'">'+(user?'<div class="admin-workspace">'+sidebar+'<section class="admin-pane">'+body+'</section></div>':body)+'</main></div></body></html>'
 }
