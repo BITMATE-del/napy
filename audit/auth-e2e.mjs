@@ -52,7 +52,8 @@ const adminMenus=[
  ['/ADMIN/transfers','출고 신청 관리'],['/ADMIN/reference-import','외부 종목 일괄 가져오기'],
  ['/ADMIN/ipo','IPO 정보 수집'],['/ADMIN/company-logos','기업 로고 관리'],
  ['/ADMIN/footer-settings','홈페이지 푸터 편집'],
- ['/ADMIN/stocks-history','종목 변경이력'],['/ADMIN/stock-enrichment','종목 정보 자동 수집']
+ ['/ADMIN/stocks-history','종목 변경이력'],['/ADMIN/stock-enrichment','종목 정보 자동 수집'],
+ ['/ADMIN/content/terms','푸터 문서 관리'],['/ADMIN/content/privacy','푸터 문서 관리']
 ];
 for(const [url,expected] of adminMenus){
  const adminPage=await call(url,{headers:{Cookie:ac}});
@@ -158,6 +159,16 @@ const footerWithoutFile=await call('/ADMIN/footer-settings',{method:'POST',heade
 check(footerWithoutFile.status===303,'editing footer text without file keeps existing logo');
 const refreshedFooter=await call('/');
 check(refreshedFooter.text.includes('수정테스트컴퍼니')&&refreshedFooter.text.includes('src="/api/footer-asset/brand"'),'existing footer logo survives saving text changes');
+for(const route of ['/terms','/policy','/privacy','/service/guide','/company','/careers']){
+ const page=await call(route);
+ check(page.status===200&&page.text.includes('content-document')&&!page.text.includes('확정 후 게시됩니다.'),'footer document '+route+' has real content');
+}
+const changeTerms=await post('/ADMIN/content/terms',{_csrf:token,title:'서비스 이용약관',content:'# 이용 안내\\n\\n회원은 공개 기업정보를 확인할 수 있습니다. 관리자는 이 문서를 변경할 수 있습니다.'},ac);
+check(changeTerms.status===303&&changeTerms.location==='/ADMIN/content/terms','admin can save edited terms document');
+const updatedTerms=await call('/terms');
+check(updatedTerms.status===200&&updatedTerms.text.includes('관리자는 이 문서를 변경할 수 있습니다.'),'updated terms immediately visible to visitors');
+const invalidPolicy=await post('/ADMIN/content/policy',{_csrf:token,title:'운영정책',content:'짧음'},ac);
+check(invalidPolicy.status===400,'reject incomplete content edits');
 const adminPassPage=await call('/admin/password',{headers:{Cookie:ac}});check(adminPassPage.status===200&&adminPassPage.text.includes('관리자 비밀번호 변경'),'administrator can access password-change form');
 const adminChange=await post('/admin/password',{_csrf:token,current:env.ADMIN_BOOTSTRAP_PASSWORD,next:'newadminpass123',confirm:'newadminpass123'},ac);check(adminChange.status===303,'administrator can change password without character-class constraints');
 const adminOld=await post('/login',{username:'admin',password:env.ADMIN_BOOTSTRAP_PASSWORD});check(adminOld.status===401,'former admin password is rejected');
