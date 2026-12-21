@@ -6,6 +6,12 @@ on:
       - 'server.js'
       - 'auth.js'
       - 'securities.js'
+      - 'admin-shell.js'
+      - 'member-mypage.js'
+      - 'footer-settings.js'
+      - 'stock-company-logos.js'
+      - 'ipo-admin.js'
+      - 'test/admin-routes.test.js'
       - 'audit/auth-e2e.mjs'
       - '.github/workflows/auth-e2e.yml'
   workflow_dispatch:
