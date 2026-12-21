@@ -45,9 +45,9 @@ function loginView(m=''){return '<section class="auth-card"><h1>로그인</h1><p
 function profileView(x){const pairs=[['아이디',x.username],['이름',x.name],['생년월일',x.dob],['전화번호',x.phone],['증권사',x.broker],['증권계좌번호',x.account],['가입일',x.created.slice(0,10)]];return '<section class="auth-card auth-profile"><h1>내 정보</h1><dl>'+pairs.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+'<p><a href="/account">공모주 마이페이지 ›</a></p>'+(x.role==='admin'?'<a href="/ADMIN">관리자 페이지 ›</a>':'')+'</section>'}
 function stockLogoAdminView(csrfValue,msg=''){
  const st=companyLogos.status();
- const e=esc,notice=msg?'<p class="auth-error">'+e(msg)+'</p>':'';
- return '<div class="auth-admin"><nav class="sec-menu"><a href="/ADMIN">회원관리</a><a href="/ADMIN/stock-enrichment">종목 정보 수집</a><a href="/ADMIN/company-logos">기업 로고 관리</a></nav><h1>기업 로고 관리</h1><p>공개 종목로고 '+Number(st.seeded||0).toLocaleString('ko-KR')+'개 · 추가 수집 '+Number(st.extra||0).toLocaleString('ko-KR')+'개 · 자동 확인 '+Number(st.checked||0).toLocaleString('ko-KR')+'종목</p><p>공개 출처의 로고는 종목코드로 연결됩니다. 공식 로고 확인이 어려운 기업은 회사명 대체 썸네일을 사용합니다.</p>'+notice+
- '<form action="/ADMIN/company-logos" method="post" style="border:1px solid #e5e8eb;border-radius:9px;padding:20px;max-width:720px;display:grid;gap:14px"><input type="hidden" name="_csrf" value="'+e(csrfValue)+'"><label>종목코드 <input name="code" pattern="[0-9A-Za-z]{6}" maxlength="6" required placeholder="450550" style="display:block;width:100%;padding:12px"></label><label>기업명 <input name="name" maxlength="100" required placeholder="제이앤티지" style="display:block;width:100%;padding:12px"></label><label>공식 로고 URL <input name="url" type="url" maxlength="650" required placeholder="https://static.ustockplus.com/..." style="display:block;width:100%;padding:12px"></label><button type="submit" style="border:0;border-radius:5px;background:#26333b;color:#fff;padding:12px">로고 연결 · 교체</button></form><p style="font-size:12px;color:#87949b">등록 주소는 승인된 이미지 제공처의 HTTPS 이미지 주소만 허용합니다.</p></div>';
+ const e=esc,notice=msg?'<p class="auth-error" role="alert">'+e(msg)+'</p>':'';
+ return '<div class="auth-admin"><nav class="sec-menu"><a href="/ADMIN">회원관리</a><a href="/ADMIN/stock-enrichment">종목 정보 수집</a><a href="/ADMIN/company-logos">기업 로고 관리</a></nav><h1>기업 로고 관리</h1><p>공개 종목로고 '+Number(st.seeded||0).toLocaleString('ko-KR')+'개 · 추가 수집 '+Number(st.extra||0).toLocaleString('ko-KR')+'개 · 자동 확인 '+Number(st.checked||0).toLocaleString('ko-KR')+'종목</p>'+notice+
+ '<form action="/ADMIN/company-logos" method="post" enctype="multipart/form-data" style="border:1px solid #e5e8eb;border-radius:9px;padding:20px;max-width:720px;display:grid;gap:14px"><input type="hidden" name="_csrf" value="'+e(csrfValue)+'"><label>종목코드 <input name="code" pattern="[0-9A-Za-z_-]{3,32}" maxlength="32" required placeholder="450550" style="display:block;width:100%;padding:12px"></label><label>기업명 <input name="name" maxlength="100" required placeholder="제이앤티지" style="display:block;width:100%;padding:12px"></label><label>로고 이미지 파일 선택 <input name="logoFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif" required style="display:block;width:100%;padding:12px 0"></label><small style="color:#89939b;font-size:12px">PNG · JPG · WEBP · GIF / 최대 800KB</small><button type="submit" style="border:0;border-radius:5px;background:#26333b;color:#fff;padding:13px">선택한 로고 저장</button></form></div>';
 }
 function enrichmentAdminView(){
  const data=getStockEnrichment().status(),c=data.coverage||{},sum=data.financialCache||{},market=data.marketCoverage||{};
@@ -146,7 +146,7 @@ else if(/^\/admin\/member\/[a-f0-9]{24}\/holdings$/.test(p)){const mid=p.split('
 }else if(p==='/admin/footer-settings'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='푸터 편집';out=footerSettings.adminView(csrf(ctx.token))}else if(p==='/admin/stocks-history'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 변경이력';out=stockHistoryView(url)}else if(p==='/admin/company-logos'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='기업 로고 관리';out=stockLogoAdminView(csrf(ctx.token))}else if(p==='/admin/stock-enrichment'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='종목 정보 수집';out=enrichmentAdminView()}else if(p==='/admin/ipo'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);title='IPO 정보 수집';out=ipoAdmin.render(ipoEngine.diagnostics())}else if(p==='/admin/password'){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');title='비밀번호 변경';out=adminPasswordView(ctx)}else if(p.startsWith('/admin/member/')){if(!ctx)return redirect(res,standalone?'/ADMIN':'/login');if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.');const x=db.users.find(y=>y.id===p.split('/')[3]&&y.role==='member');if(!x)return textError(res,'회원이 없습니다.',404);title='회원 상세';out=detailView(x,ctx)}else return textError(res,'찾을 수 없는 페이지입니다.',404);return view(title,out)}
 if(req.method!=='POST')return textError(res,'허용되지 않은 요청입니다.',405);
 if(!sameOrigin(req))return textError(res,'잘못된 요청 출처입니다.',403);
-const footerUpload=p==='/admin/footer-settings';const uploadForm=(/^\/admin\/securities\/(new|[a-f0-9]{24})$/.test(p)||footerUpload)&&String(req.headers['content-type']||'').startsWith('multipart/form-data;');
+const footerUpload=p==='/admin/footer-settings';const uploadForm=(/^\/admin\/securities\/(new|[a-f0-9]{24})$/.test(p)||footerUpload||p==='/admin/company-logos')&&String(req.headers['content-type']||'').startsWith('multipart/form-data;');
 if(!uploadForm&&!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))return textError(res,'지원하지 않는 입력입니다.',415);
 let form;try{form=uploadForm?await multipartBody(req,footerUpload?1800000:1100000):await body(req,p==='/admin/reference-import'?800000:16000)}catch(e){return textError(res,uploadForm?e.message:'입력 내용이 너무 깁니다.',413)}
 // Re-read the persisted store after the asynchronous body finishes so concurrent requests do not overwrite another member's updates.
@@ -162,6 +162,17 @@ if(p==='/logout'){db.sessions=db.sessions.filter(x=>x.token!==sha(ctx.token));sa
 if(ctx.user.role!=='admin')return textError(res,'관리자 전용 페이지입니다.',403);
 const stockTransfer=p.match(/^\/admin\/transfers\/([a-f0-9]{24})$/);
 if(stockTransfer){try{memberPage.review(db,ctx.user,stockTransfer[1],String(form.status||''),form.externalConfirmed==='yes');save(db);return redirect(res,'/ADMIN/transfers')}catch(e){return view('출고 신청관리','<p class="auth-error">'+esc(e.message)+'</p>'+memberPage.adminQueue(db,csrf(ctx.token)),400)}}
+if(p==='/admin/company-logos'){
+ if(!rate(req,'company-logo-change',30,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);
+ try{
+  const code=String(form.code||'').trim().toUpperCase(),name=String(form.name||'').trim();
+  if(!/^[A-Z0-9_-]{3,32}$/.test(code))throw Error('종목코드를 확인해 주세요.');
+  if(name.length<2||name.length>100)throw Error('기업명을 확인해 주세요.');
+  if(!form.logoFile?.bytes?.length)throw Error('로고 이미지 파일을 선택해 주세요.');
+  companyLogos.upload(code,name,form.logoFile.bytes,form.logoFile.contentType);
+  return redirect(res,'/ADMIN/company-logos');
+ }catch(err){return view('기업 로고 관리',stockLogoAdminView(csrf(ctx.token),err.message),400)}
+}
 if(p==='/admin/footer-settings'){if(!rate(req,'footer-settings',18,3600000))return textError(res,'잠시 후 다시 시도해 주세요.',429);try{
  const record={...form};
  if(form.footerBrandFile){footerSettings.imageType(form.footerBrandFile.bytes);record.brandImageUrl='/api/footer-asset/brand'}
