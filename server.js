@@ -605,7 +605,7 @@ const sharedPreview={
  url:'https://ustock.enterprise.it.kr/'
 };
 function addSharePreview(html){
- if(typeof html!=='string'||!/<head(?:\\s|>)/i.test(html))return html;
+ if(typeof html!=='string'||!/<head(?:\s|>)/i.test(html))return html;
  const v=sharedPreview;
  const tags='<meta name="description" content="'+escape(v.description)+'">'+
  '<meta name="keywords" content="'+escape(v.keywords)+'">'+
@@ -617,7 +617,7 @@ function addSharePreview(html){
  '<meta name="twitter:card" content="summary">'+
  '<meta name="twitter:title" content="'+escape(v.title)+'">'+
  '<meta name="twitter:description" content="'+escape(v.description+' · '+v.keywords)+'">';
- return html.replace(/<title>[^<]*<\\/title>/i,'<title>'+escape(v.title)+'</title>').replace(/<\\/head>/i,tags+'</head>');
+ return html.replace(/<title>[^<]*<\/title>/i,'<title>'+escape(v.title)+'</title>').replace(/<\/head>/i,tags+'</head>');
 }
 function send(res,status,body,type='text/plain; charset=utf-8',head=false){if(type.startsWith('text/html'))body=addSharePreview(localizeOriginalImages(body));res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(head?'':body)}
 ipoEngine.start();
