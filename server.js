@@ -623,7 +623,7 @@ function addSharePreview(html){
  '<meta name="twitter:image" content="https://ustock.enterprise.it.kr/source-media/a9a48639ea4a6ea0639e9e22.png">'+
  '<meta name="twitter:title" content="'+escape(v.title)+'">'+
  '<meta name="twitter:description" content="'+escape(v.description+' · '+v.keywords)+'">';
- return html.replace(/<title>[^<]*<\/title>/i,'<title>'+escape(v.title)+'</title>').replace(/<\/head>/i,tags+'</head>');
+ return html.replace(/<title>[^<]*<\/title>/i,'<title>'+escape(v.title)+'</title>').replace(/<head(\s[^>]*)?>/i,match=>match+tags);
 }
 function send(res,status,body,type='text/plain; charset=utf-8',head=false){if(type.startsWith('text/html'))body=addSharePreview(localizeOriginalImages(body));res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(head?'':body)}
 ipoEngine.start();
