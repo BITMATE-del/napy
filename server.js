@@ -614,7 +614,13 @@ function addSharePreview(html){
  '<meta property="og:title" content="'+escape(v.title)+'">'+
  '<meta property="og:description" content="'+escape(v.description+' · '+v.keywords)+'">'+
  '<meta property="og:url" content="'+escape(v.url)+'">'+
- '<meta name="twitter:card" content="summary">'+
+ '<meta property="og:image" content="https://ustock.enterprise.it.kr/source-media/a9a48639ea4a6ea0639e9e22.png">'+
+ '<meta property="og:image:secure_url" content="https://ustock.enterprise.it.kr/source-media/a9a48639ea4a6ea0639e9e22.png">'+
+ '<meta property="og:image:type" content="image/png">'+
+ '<meta property="og:image:width" content="640">'+
+ '<meta property="og:image:height" content="469">'+
+ '<meta name="twitter:card" content="summary_large_image">'+
+ '<meta name="twitter:image" content="https://ustock.enterprise.it.kr/source-media/a9a48639ea4a6ea0639e9e22.png">'+
  '<meta name="twitter:title" content="'+escape(v.title)+'">'+
  '<meta name="twitter:description" content="'+escape(v.description+' · '+v.keywords)+'">';
  return html.replace(/<title>[^<]*<\/title>/i,'<title>'+escape(v.title)+'</title>').replace(/<\/head>/i,tags+'</head>');
