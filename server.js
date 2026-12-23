@@ -597,7 +597,29 @@ function localizeOriginalImages(html){
   return whole;
  });
 }
-function send(res,status,body,type='text/plain; charset=utf-8',head=false){if(type.startsWith('text/html'))body=localizeOriginalImages(body);res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(head?'':body)}
+const sharedPreview={
+ siteName:'Npay비상장',
+ title:'Npay비상장-국내1위',
+ description:'비상장주식 전문거래사이트',
+ keywords:'인기, 비상장주식, 공모주대주주물량, IPO일정, 토론, 사전매수, 조합거래',
+ url:'https://ustock.enterprise.it.kr/'
+};
+function addSharePreview(html){
+ if(typeof html!=='string'||!/<head(?:\\s|>)/i.test(html))return html;
+ const v=sharedPreview;
+ const tags='<meta name="description" content="'+escape(v.description)+'">'+
+ '<meta name="keywords" content="'+escape(v.keywords)+'">'+
+ '<meta property="og:type" content="website">'+
+ '<meta property="og:site_name" content="'+escape(v.siteName)+'">'+
+ '<meta property="og:title" content="'+escape(v.title)+'">'+
+ '<meta property="og:description" content="'+escape(v.description+' · '+v.keywords)+'">'+
+ '<meta property="og:url" content="'+escape(v.url)+'">'+
+ '<meta name="twitter:card" content="summary">'+
+ '<meta name="twitter:title" content="'+escape(v.title)+'">'+
+ '<meta name="twitter:description" content="'+escape(v.description+' · '+v.keywords)+'">';
+ return html.replace(/<title>[^<]*<\\/title>/i,'<title>'+escape(v.title)+'</title>').replace(/<\\/head>/i,tags+'</head>');
+}
+function send(res,status,body,type='text/plain; charset=utf-8',head=false){if(type.startsWith('text/html'))body=addSharePreview(localizeOriginalImages(body));res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(head?'':body)}
 ipoEngine.start();
 try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] initial reconcile',e.message)}
 const catalogTimer=setInterval(()=>{try{reconcileStockCatalog(true)}catch(e){console.error('[stock-catalog] periodic reconcile',e.message)}},15*60*1000);catalogTimer.unref();
