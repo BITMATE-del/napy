@@ -489,6 +489,17 @@ result=result.replace('<div class="ipo-spotlight-items" id="ipo-spotlight-items"
 result=result.replace('<div class="ipo-watch-items" id="ipo-watch-items"><p class="ipo-spotlight-empty">일정 변경 정보를 확인하고 있습니다.</p></div>','<div class="ipo-watch-items" id="ipo-watch-items">'+panels.watch+'</div>');result=result.replace(/<aside class="ipo-sidebar" id="ipo">[\s\S]*?<\/aside>/,ipoPresentation.homeSidebar(ipoSnapshot));result=result.replace('<aside class="ipo-sidebar" id="ipo">','<aside class="ipo-sidebar" id="ipo">'+homeAccountCard(req));result=result.replace(/<section class="sec" id="ipo-calendar">[\s\S]*?<\/section>/,'<section class="sec" id="ipo-calendar"><div class="sectop"><h2>공모주 일정</h2><a class="more" href="/service/ipo">IPO 캘린더 보기 ›</a></div></section>');return relocateHomeReports(result).replace('</body>',globalSearchScript+'</body>')}
 function respond(req,res){let u;try{u=new URL(req.url,'http://localhost');decodeURIComponent(u.pathname)}catch{return send(res,400,'Bad request')};if(auth.isRoute(u.pathname))return auth.handle(req,res,u,page).catch(e=>{console.error('Authentication route error',e.code||e.message);if(!res.headersSent)send(res,500,'요청 처리 중 오류가 발생했습니다.');else res.end()});if(req.method!=='GET'&&req.method!=='HEAD')return send(res,405,'Method Not Allowed');if(u.pathname==='/health')return send(res,200,'ok','text/plain');
 
+if(u.pathname==='/share'){
+ const ua=String(req.headers['user-agent']||'');
+ if(!/(?:TelegramBot|Twitterbot|facebookexternalhit|Facebot|WhatsApp|Discordbot|Slackbot-LinkExpanding|KakaoTalk-Scrap)/i.test(ua)){
+  res.writeHead(302,{'Location':'https://ustock.enterprise.it.kr/','Cache-Control':'no-store'});
+  return res.end();
+ }
+ const html='<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>Npay비상장-국내1위</title></head><body><h1>Npay비상장</h1><p>비상장주식 전문거래사이트</p><a href="https://ustock.enterprise.it.kr/">홈페이지 이동</a></body></html>';
+ return send(res,200,html,'text/html; charset=utf-8',req.method==='HEAD');
+}
+
+
 // Link-preview crawlers receive a compact, static HTML document with the
 // same public title, description, and image as the normal site.
 // Keep it small so crawlers do not need to parse the full app HTML/CSS bundle.
